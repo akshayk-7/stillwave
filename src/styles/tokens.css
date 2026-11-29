@@ -1,0 +1,54 @@
+:root {
+  /* Core Palette */
+  --bg-main: #141714;
+  --bg-secondary: #1C211D;
+  --bg-card: #252B25;
+  --bg-elevated: #292F29;
+
+  /* Typography Colors */
+  --text-primary: #F0EEE6;
+  --text-secondary: #A6ADA2;
+
+  /* Accents */
+  --accent-bronze: #B18A5A;
+  --accent-bronze-soft: rgba(177, 138, 90, 0.16);
+  --accent-sage: #8D9984;
+  --accent-sage-soft: rgba(141, 153, 132, 0.14);
+
+  /* Structural */
+  --border-subtle: #343B34;
+  --progress-track: #42483F;
+  --danger: #B86B5E;
+
+  /* Dynamic Album Tint (updated at runtime, restrained) */
+  --album-tint: rgba(177, 138, 90, 0.08);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Shadows (restrained editorial depth) */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+
+  /* Motion Durations */
+  --duration-fast: 150ms;
+  --duration-ui: 220ms;
+  --duration-page: 250ms;
+  --duration-sheet: 300ms;
+  --duration-bg: 450ms;
+
+  /* Safe Areas & Layout */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bottom-nav-height: 64px;
+  --mini-player-height: 64px;
+}
+
