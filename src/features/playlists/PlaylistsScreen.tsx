@@ -83,7 +83,7 @@ export function PlaylistsScreen({
           <button
             type="button"
             onClick={() => onNavigate({ tab: 'playlists' })}
-            className="inline-flex items-center gap-1.5 text-[13px] text-[#A6ADA2] hover:text-[#F0EEE6]"
+            className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeft size={16} />
             <span>Playlists</span>
@@ -94,7 +94,7 @@ export function PlaylistsScreen({
               type="button"
               onClick={() => setEditingName(activePlaylist.name)}
               aria-label="Rename playlist"
-              className="p-2 rounded-[8px] bg-[#1C211D] border border-[#343B34] text-[#A6ADA2] hover:text-[#F0EEE6]"
+              className="p-2 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <Edit3 size={15} />
             </button>
@@ -102,7 +102,7 @@ export function PlaylistsScreen({
               type="button"
               onClick={() => void handleDeletePlaylist()}
               aria-label="Delete playlist"
-              className="p-2 rounded-[8px] bg-[#1C211D] border border-[#343B34] text-[#A6ADA2] hover:text-[#B86B5E]"
+              className="p-2 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--danger)]"
             >
               <Trash2 size={15} />
             </button>
@@ -119,7 +119,7 @@ export function PlaylistsScreen({
               iconSize={28}
             />
           ) : (
-            <div className="w-20 h-20 rounded-[14px] bg-[#1C211D] border border-[#343B34] flex items-center justify-center text-[#8D9984] shrink-0">
+            <div className="w-20 h-20 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-secondary)] shrink-0">
               <ListMusic size={28} />
             </div>
           )}
@@ -131,23 +131,23 @@ export function PlaylistsScreen({
                   type="text"
                   value={editingName}
                   onChange={(e) => setEditingName(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-[8px] bg-[#1C211D] border border-[#B18A5A] text-[15px] text-[#F0EEE6]"
+                  className="w-full px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-card)] border border-[var(--accent-primary)] text-[15px] text-[var(--text-primary)]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleSaveRename()}
                   aria-label="Save name"
-                  className="p-2 rounded-[8px] bg-[#B18A5A] text-[#141714]"
+                  className="p-2 rounded-[8px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)]"
                 >
                   <Check size={15} />
                 </button>
               </div>
             ) : (
-              <h1 className="text-[20px] font-semibold text-[#F0EEE6] truncate">
+              <h1 className="text-[20px] font-semibold text-[var(--text-primary)] truncate">
                 {activePlaylist.name}
               </h1>
             )}
-            <p className="text-[13px] text-[#A6ADA2] mt-0.5">
+            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
               {pluralize(playlistTracks.length, 'song')}
             </p>
           </div>
@@ -163,7 +163,7 @@ export function PlaylistsScreen({
                 playlistTracks.map((t) => t.id)
               )
             }
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#B18A5A] text-[#141714] font-semibold text-[13px] disabled:opacity-40"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] font-semibold text-[13px] disabled:opacity-40 shadow-[var(--shadow-sm)]"
           >
             <Play size={15} fill="currentColor" />
             <span>Play All</span>
@@ -182,16 +182,16 @@ export function PlaylistsScreen({
                 playlistTracks.map((t) => t.id)
               );
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#252B25] border border-[#343B34] text-[#F0EEE6] font-medium text-[13px] disabled:opacity-40"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium text-[13px] disabled:opacity-40"
           >
-            <Shuffle size={15} className="text-[#B18A5A]" />
+            <Shuffle size={15} className="text-[var(--accent-primary)]" />
             <span>Shuffle</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowAddSongsModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#1C211D] border border-[#343B34] text-[#F0EEE6] font-medium text-[13px] hover:border-[#B18A5A]"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium text-[13px] hover:border-[var(--accent-primary)]"
           >
             <Plus size={15} />
             <span>Add Songs</span>
@@ -199,8 +199,8 @@ export function PlaylistsScreen({
         </div>
 
         {playlistTracks.length === 0 ? (
-          <div className="py-10 text-center rounded-[12px] bg-[#1C211D] border border-[#343B34]">
-            <p className="text-[13px] text-[#A6ADA2]">
+          <div className="py-10 text-center rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+            <p className="text-[13px] text-[var(--text-secondary)]">
               This playlist has no songs yet.
             </p>
           </div>
@@ -229,7 +229,7 @@ export function PlaylistsScreen({
                     void removeTrackFromPlaylist(activePlaylist.id, track.id)
                   }
                   aria-label={`Remove ${track.title} from playlist`}
-                  className="p-2 text-[#A6ADA2] hover:text-[#B86B5E]"
+                  className="p-2 text-[var(--text-secondary)] hover:text-[var(--danger)]"
                 >
                   <X size={15} />
                 </button>
@@ -241,28 +241,29 @@ export function PlaylistsScreen({
         {/* Add Songs Modal */}
         {showAddSongsModal && (
           <div
-            className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-[var(--z-drawer)] flex items-end sm:items-center justify-center p-0 sm:p-4"
+            style={{ backgroundColor: 'var(--scrim)' }}
             onClick={() => setShowAddSongsModal(false)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full sm:max-w-md max-h-[75dvh] flex flex-col rounded-t-[20px] sm:rounded-[16px] bg-[#252B25] border border-[#343B34] p-4 pb-[calc(16px+var(--safe-bottom))]"
+              className="w-full sm:max-w-md max-h-[75dvh] flex flex-col rounded-t-[22px] sm:rounded-[18px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-4 pb-[calc(16px+var(--safe-bottom))] shadow-[var(--shadow-lg)]"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-[#343B34]">
-                <h2 className="text-[15px] font-semibold text-[#F0EEE6]">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
                   Add Songs to {activePlaylist.name}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowAddSongsModal(false)}
-                  className="p-1 text-[#A6ADA2] hover:text-[#F0EEE6]"
+                  className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <X size={18} />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto mt-2 space-y-1">
                 {tracks.length === 0 ? (
-                  <p className="text-[13px] text-[#A6ADA2] py-8 text-center">
+                  <p className="text-[13px] text-[var(--text-secondary)] py-8 text-center">
                     Import music first to add tracks.
                   </p>
                 ) : (
@@ -276,17 +277,17 @@ export function PlaylistsScreen({
                         onClick={() =>
                           void addTrackToPlaylist(activePlaylist.id, track.id)
                         }
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] text-left hover:bg-[#292F29] disabled:opacity-45"
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] text-left hover:bg-[var(--bg-secondary)] disabled:opacity-45"
                       >
                         <div className="min-w-0">
-                          <p className="text-[13px] font-medium text-[#F0EEE6] truncate">
+                          <p className="text-[13px] font-medium text-[var(--text-primary)] truncate">
                             {track.title}
                           </p>
-                          <p className="text-[11px] text-[#A6ADA2] truncate">
+                          <p className="text-[11px] text-[var(--text-secondary)] truncate">
                             {track.artist}
                           </p>
                         </div>
-                        <span className="text-[11px] font-medium text-[#B18A5A] shrink-0">
+                        <span className="text-[11px] font-medium text-[var(--accent-primary)] shrink-0">
                           {inPlaylist ? 'Added' : '+ Add'}
                         </span>
                       </button>
@@ -305,15 +306,17 @@ export function PlaylistsScreen({
     <div className="space-y-5">
       <header className="flex items-center justify-between pt-1">
         <div>
-          <h1 className="text-[20px] font-semibold text-[#F0EEE6]">Playlists</h1>
-          <p className="text-[12px] text-[#A6ADA2]">
+          <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">
+            Playlists
+          </h1>
+          <p className="text-[12px] text-[var(--text-secondary)]">
             {pluralize(playlists.length, 'playlist')}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setIsCreating((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[#B18A5A] text-[#141714] font-semibold text-[13px]"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] font-semibold text-[13px] shadow-[var(--shadow-sm)]"
         >
           <Plus size={16} />
           <span>New Playlist</span>
@@ -323,7 +326,7 @@ export function PlaylistsScreen({
       {isCreating && (
         <form
           onSubmit={(e) => void handleCreate(e)}
-          className="flex gap-2 p-3 rounded-[12px] bg-[#1C211D] border border-[#343B34]"
+          className="flex gap-2 p-3 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]"
         >
           <input
             type="text"
@@ -331,11 +334,11 @@ export function PlaylistsScreen({
             autoFocus
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Playlist name..."
-            className="flex-1 px-3 py-2 rounded-[8px] bg-[#141714] border border-[#343B34] text-[14px] text-[#F0EEE6] placeholder:text-[#A6ADA2]"
+            className="flex-1 px-3 py-2 rounded-[8px] bg-[var(--bg-main)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
           <button
             type="submit"
-            className="px-4 py-2 rounded-[8px] bg-[#B18A5A] text-[#141714] font-semibold text-[13px]"
+            className="px-4 py-2 rounded-[8px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] font-semibold text-[13px]"
           >
             Create
           </button>
@@ -343,10 +346,12 @@ export function PlaylistsScreen({
       )}
 
       {playlists.length === 0 ? (
-        <div className="py-12 text-center rounded-[14px] bg-[#1C211D] border border-[#343B34] px-6">
-          <ListMusic size={28} className="mx-auto text-[#8D9984] mb-3" />
-          <p className="text-[15px] font-medium text-[#F0EEE6]">No playlists yet</p>
-          <p className="text-[13px] text-[#A6ADA2] mt-1">
+        <div className="py-12 text-center rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] px-6 shadow-[var(--shadow-sm)]">
+          <ListMusic size={28} className="mx-auto text-[var(--accent-secondary)] mb-3" />
+          <p className="text-[15px] font-medium text-[var(--text-primary)]">
+            No playlists yet
+          </p>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-1">
             Create a playlist to organize your local tracks.
           </p>
         </div>
@@ -357,7 +362,7 @@ export function PlaylistsScreen({
             return (
               <div
                 key={pl.id}
-                className="flex items-center gap-3 p-3 rounded-[12px] bg-[#1C211D] border border-[#343B34]"
+                className="flex items-center gap-3 p-3 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]"
               >
                 <button
                   type="button"
@@ -372,15 +377,15 @@ export function PlaylistsScreen({
                       roundedClass="rounded-[10px]"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-[10px] bg-[#252B25] border border-[#343B34] flex items-center justify-center text-[#8D9984] shrink-0">
+                    <div className="w-12 h-12 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-secondary)] shrink-0">
                       <ListMusic size={20} />
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-[#F0EEE6] truncate">
+                    <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate">
                       {pl.name}
                     </p>
-                    <p className="text-[12px] text-[#A6ADA2]">
+                    <p className="text-[12px] text-[var(--text-secondary)]">
                       {pluralize(pl.trackIds.length, 'song')}
                     </p>
                   </div>
@@ -391,7 +396,7 @@ export function PlaylistsScreen({
                     type="button"
                     onClick={() => void playTrack(pl.trackIds[0], pl.trackIds)}
                     aria-label={`Play ${pl.name}`}
-                    className="w-10 h-10 rounded-full bg-[#252B25] border border-[#343B34] flex items-center justify-center text-[#F0EEE6] hover:border-[#B18A5A]"
+                    className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                   >
                     <Play size={16} className="ml-0.5" />
                   </button>
@@ -404,4 +409,3 @@ export function PlaylistsScreen({
     </div>
   );
 }
-

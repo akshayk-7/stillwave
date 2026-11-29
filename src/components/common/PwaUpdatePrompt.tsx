@@ -12,11 +12,11 @@ export function PwaUpdatePrompt() {
   return (
     <div
       role="alert"
-      className="fixed top-[calc(var(--safe-top)+12px)] left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-md rounded-[12px] bg-[#292F29] border border-[#B18A5A]/60 px-4 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.48)] flex items-center justify-between gap-3"
+      className="fixed top-[calc(var(--safe-top)+12px)] left-1/2 -translate-x-1/2 z-[var(--z-toast)] w-[calc(100%-24px)] max-w-md rounded-[14px] bg-[var(--bg-elevated)] border border-[var(--accent-primary)]/40 px-4 py-3 shadow-[var(--shadow-lg)] flex items-center justify-between gap-3"
     >
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-[#F0EEE6]">Update available</p>
-        <p className="text-[11px] text-[#A6ADA2]">
+        <p className="text-[13px] font-semibold text-[var(--text-primary)]">Update available</p>
+        <p className="text-[11px] text-[var(--text-secondary)]">
           Reload to apply the latest offline version.
         </p>
       </div>
@@ -24,7 +24,7 @@ export function PwaUpdatePrompt() {
         <button
           type="button"
           onClick={() => void updateServiceWorker(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#B18A5A] text-[#141714] text-[12px] font-semibold"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] text-[12px] font-semibold"
         >
           <RefreshCw size={13} />
           <span>Reload</span>
@@ -33,7 +33,7 @@ export function PwaUpdatePrompt() {
           type="button"
           onClick={() => setNeedRefresh(false)}
           aria-label="Dismiss update notification"
-          className="p-1.5 text-[#A6ADA2] hover:text-[#F0EEE6]"
+          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           <X size={15} />
         </button>
@@ -41,4 +41,3 @@ export function PwaUpdatePrompt() {
     </div>
   );
 }
-

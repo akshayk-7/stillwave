@@ -8,6 +8,15 @@ interface SettingsState extends AppSettings {
   updateSettings: (partial: Partial<Omit<AppSettings, 'id'>>) => Promise<void>;
 }
 
+function applyThemeToDocument(theme: AppSettings['theme']): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.theme = theme;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'dark' ? '#151918' : '#F3F4F1');
+  }
+}
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   ...DEFAULT_SETTINGS,
   isHydrated: false,
@@ -15,13 +24,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   hydrate: async () => {
     try {
       const saved = await db.settings.get('singleton');
-      if (saved) {
-        set({ ...saved, isHydrated: true });
-      } else {
-        await db.settings.put(DEFAULT_SETTINGS);
-        set({ ...DEFAULT_SETTINGS, isHydrated: true });
+      const merged: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        ...(saved ?? {}),
+        id: 'singleton',
+      };
+      applyThemeToDocument(merged.theme);
+      if (!saved) {
+        await db.settings.put(merged);
       }
+      set({ ...merged, isHydrated: true });
     } catch {
+      applyThemeToDocument(DEFAULT_SETTINGS.theme);
       set({ isHydrated: true });
     }
   },
@@ -29,10 +43,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   updateSettings: async (partial) => {
     const next: AppSettings = {
       id: 'singleton',
+      theme: partial.theme ?? get().theme,
       reducedMotion: partial.reducedMotion ?? get().reducedMotion,
       dynamicBackground: partial.dynamicBackground ?? get().dynamicBackground,
       visualizerEnabled: partial.visualizerEnabled ?? get().visualizerEnabled,
+      vinylPresentation: partial.vinylPresentation ?? get().vinylPresentation,
+      songsViewMode: partial.songsViewMode ?? get().songsViewMode,
     };
+    applyThemeToDocument(next.theme);
     set(next);
     try {
       await db.settings.put(next);
@@ -41,4 +59,3 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 }));
-

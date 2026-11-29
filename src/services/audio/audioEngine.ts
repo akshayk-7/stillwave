@@ -93,8 +93,8 @@ class AudioEngine {
         // Connect once to prevent InvalidStateError on repeated calls
         this.sourceNode = this.audioContext.createMediaElementSource(this.audio);
         this.analyser = this.audioContext.createAnalyser();
-        this.analyser.fftSize = 128;
-        this.analyser.smoothingTimeConstant = 0.82;
+        this.analyser.fftSize = 256;
+        this.analyser.smoothingTimeConstant = 0.84;
         this.sourceNode.connect(this.analyser);
         this.analyser.connect(this.audioContext.destination);
       }
@@ -173,6 +173,12 @@ class AudioEngine {
   getFrequencyData(target: Uint8Array<ArrayBuffer>): boolean {
     if (!this.analyser) return false;
     this.analyser.getByteFrequencyData(target);
+    return true;
+  }
+
+  getTimeDomainData(target: Uint8Array<ArrayBuffer>): boolean {
+    if (!this.analyser) return false;
+    this.analyser.getByteTimeDomainData(target);
     return true;
   }
 

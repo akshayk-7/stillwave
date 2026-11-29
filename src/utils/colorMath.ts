@@ -1,4 +1,4 @@
-const FALLBACK_TINT = 'rgba(177, 138, 90, 0.08)';
+const FALLBACK_RGB = '88, 122, 120';
 
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   const rn = r / 255;
@@ -62,23 +62,41 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 }
 
 /**
- * Maps any sampled color into our restrained dark editorial palette:
- * - Filters out purple/violet/magenta hues (245deg - 335deg) by warming them toward bronze/amber.
- * - Clamps saturation low (10% - 26%) and lightness dark (20% - 34%) with subtle alpha.
+ * Returns an RGB triplet string ("r, g, b") restrained into our editorial palette:
+ * - Shifts purple/violet/magenta hues (245deg - 335deg) toward warm amber or muted teal.
+ * - Keeps saturation gentle so it never turns neon.
  */
-export function restrainColorForBackground(r: number, g: number, b: number): string {
+export function restrainRgbForTint(r: number, g: number, b: number): string {
   let [h, s, l] = rgbToHsl(r, g, b);
 
-  // Never allow purple, violet, or magenta tints to take over the UI
   if (h >= 245 && h <= 335) {
-    h = 34; // Muted bronze
+    h = 176; // Shift to muted teal
   }
 
-  const clampedS = Math.min(28, Math.max(10, s * 0.45));
-  const clampedL = Math.min(36, Math.max(22, l * 0.65));
+  const clampedS = Math.min(30, Math.max(12, s * 0.48));
+  const clampedL = Math.min(54, Math.max(36, l * 0.75));
   const [rr, gg, bb] = hslToRgb(h, clampedS, clampedL);
+  return `${rr}, ${gg}, ${bb}`;
+}
 
-  return `rgba(${rr}, ${gg}, ${bb}, 0.24)`;
+/**
+ * Normalizes legacy stored "rgba(...)" or "r, g, b" strings into theme-aware rgba().
+ */
+export function formatTintForTheme(
+  storedColor: string | null | undefined,
+  theme: 'light' | 'dark'
+): string {
+  const alpha = theme === 'light' ? 0.14 : 0.2;
+  if (!storedColor) return `rgba(${FALLBACK_RGB}, ${alpha})`;
+
+  const match = storedColor.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (!match) return `rgba(${FALLBACK_RGB}, ${alpha})`;
+
+  const r = Number(match[1]);
+  const g = Number(match[2]);
+  const b = Number(match[3]);
+  const rgb = restrainRgbForTint(r, g, b);
+  return `rgba(${rgb}, ${alpha})`;
 }
 
 export async function extractDominantColorFromBlob(blob: Blob): Promise<string> {
@@ -96,7 +114,7 @@ export async function extractDominantColorFromBlob(blob: Blob): Promise<string> 
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return FALLBACK_TINT;
+    if (!ctx) return FALLBACK_RGB;
 
     ctx.drawImage(img, 0, 0, size, size);
     const { data } = ctx.getImageData(0, 0, size, size);
@@ -112,7 +130,6 @@ export async function extractDominantColorFromBlob(blob: Blob): Promise<string> 
       const r = data[i];
       const g = data[i + 1];
       const b = data[i + 2];
-      // Skip near-pure black and near-pure white pixels so average isn't washed out
       const brightness = (r + g + b) / 3;
       if (brightness < 18 || brightness > 240) continue;
 
@@ -122,16 +139,15 @@ export async function extractDominantColorFromBlob(blob: Blob): Promise<string> 
       count++;
     }
 
-    if (count === 0) return FALLBACK_TINT;
-    return restrainColorForBackground(
+    if (count === 0) return FALLBACK_RGB;
+    return restrainRgbForTint(
       Math.round(rSum / count),
       Math.round(gSum / count),
       Math.round(bSum / count)
     );
   } catch {
-    return FALLBACK_TINT;
+    return FALLBACK_RGB;
   } finally {
     URL.revokeObjectURL(url);
   }
 }
-

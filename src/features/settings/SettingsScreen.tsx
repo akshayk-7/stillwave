@@ -2,7 +2,9 @@ import {
   Download,
   FolderPlus,
   HardDrive,
+  Moon,
   ShieldCheck,
+  Sun,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -30,9 +32,11 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
   const hydrateLibrary = useLibraryStore((s) => s.hydrate);
   const resetLibraryState = useLibraryStore((s) => s.resetLibraryState);
 
+  const theme = useSettingsStore((s) => s.theme);
   const reducedMotion = useSettingsStore((s) => s.reducedMotion);
   const dynamicBackground = useSettingsStore((s) => s.dynamicBackground);
   const visualizerEnabled = useSettingsStore((s) => s.visualizerEnabled);
+  const vinylPresentation = useSettingsStore((s) => s.vinylPresentation);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const [storageInfo, setStorageInfo] = useState<StorageUsageInfo | null>(null);
@@ -123,57 +127,180 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
       : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="pt-1">
-        <h1 className="text-[20px] font-semibold text-[#F0EEE6]">Settings</h1>
-        <p className="text-[12px] text-[#A6ADA2]">
-          Local storage, playback & preferences
+        <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">Settings</h1>
+        <p className="text-[12px] text-[var(--text-secondary)]">
+          Studio Mist theme, local storage & playback
         </p>
       </header>
 
       {statusMessage && (
         <div
           role="status"
-          className="px-3.5 py-2.5 rounded-[10px] bg-[#252B25] border border-[#B18A5A]/50 text-[13px] text-[#F0EEE6] flex items-center justify-between gap-2"
+          className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-elevated)] border border-[var(--accent-primary)]/40 text-[13px] text-[var(--text-primary)] flex items-center justify-between gap-2 shadow-[var(--shadow-sm)]"
         >
           <span>{statusMessage}</span>
           <button
             type="button"
             onClick={() => setStatusMessage(null)}
-            className="text-[12px] text-[#B18A5A]"
+            className="text-[12px] font-medium text-[var(--accent-primary)]"
           >
             Dismiss
           </button>
         </div>
       )}
 
+      {/* Theme Selector */}
+      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] space-y-3">
+        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Theme</h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => void updateSettings({ theme: 'light' })}
+            aria-pressed={theme === 'light'}
+            className={`flex items-center gap-2.5 p-3 rounded-[12px] border text-left transition-colors ${
+              theme === 'light'
+                ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <Sun size={17} className="text-[var(--accent-warm)] shrink-0" />
+            <div>
+              <p className="text-[13px] font-semibold">Studio Mist</p>
+              <p className="text-[11px] opacity-80">Warm light</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void updateSettings({ theme: 'dark' })}
+            aria-pressed={theme === 'dark'}
+            className={`flex items-center gap-2.5 p-3 rounded-[12px] border text-left transition-colors ${
+              theme === 'dark'
+                ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] text-[var(--text-primary)]'
+                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <Moon size={17} className="text-[var(--accent-primary)] shrink-0" />
+            <div>
+              <p className="text-[13px] font-semibold">Graphite Teal</p>
+              <p className="text-[11px] opacity-80">Low-light</p>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      {/* Experience & Motion Preferences */}
+      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] space-y-3">
+        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+          Appearance & Playback
+        </h2>
+
+        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+          <div>
+            <p className="text-[14px] text-[var(--text-primary)]">
+              Vinyl disc presentation
+            </p>
+            <p className="text-[12px] text-[var(--text-secondary)]">
+              Subtle vinyl grooves, spindle, and slow spin while playing
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={vinylPresentation}
+            onChange={(e) =>
+              void updateSettings({ vinylPresentation: e.target.checked })
+            }
+            className="w-4 h-4 accent-[var(--accent-primary)]"
+          />
+        </label>
+
+        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+          <div>
+            <p className="text-[14px] text-[var(--text-primary)]">
+              Dynamic album background
+            </p>
+            <p className="text-[12px] text-[var(--text-secondary)]">
+              Subtle desaturated tint behind Now Playing artwork
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={dynamicBackground}
+            onChange={(e) =>
+              void updateSettings({ dynamicBackground: e.target.checked })
+            }
+            className="w-4 h-4 accent-[var(--accent-primary)]"
+          />
+        </label>
+
+        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+          <div>
+            <p className="text-[14px] text-[var(--text-primary)]">
+              Flowing audio-wave visualizer
+            </p>
+            <p className="text-[12px] text-[var(--text-secondary)]">
+              Real-time Web Audio flowing waves on Now Playing
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={visualizerEnabled}
+            onChange={(e) =>
+              void updateSettings({ visualizerEnabled: e.target.checked })
+            }
+            className="w-4 h-4 accent-[var(--accent-primary)]"
+          />
+        </label>
+
+        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+          <div>
+            <p className="text-[14px] text-[var(--text-primary)]">Reduced motion</p>
+            <p className="text-[12px] text-[var(--text-secondary)]">
+              Minimize transitions and pause disc/wave animations
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={reducedMotion}
+            onChange={(e) => void updateSettings({ reducedMotion: e.target.checked })}
+            className="w-4 h-4 accent-[var(--accent-primary)]"
+          />
+        </label>
+      </section>
+
       {/* Storage Usage */}
-      <section className="p-4 rounded-[14px] bg-[#1C211D] border border-[#343B34] space-y-3">
+      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <HardDrive size={17} className="text-[#B18A5A]" />
-            <h2 className="text-[15px] font-semibold text-[#F0EEE6]">Local Storage</h2>
+            <HardDrive size={17} className="text-[var(--accent-primary)]" />
+            <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+              Local Storage
+            </h2>
           </div>
-          <span className="text-[12px] text-[#8D9984]">
+          <span className="text-[12px] font-medium text-[var(--accent-primary)]">
             {storageInfo?.persisted ? 'Persistent' : 'Standard'}
           </span>
         </div>
 
         {storageInfo?.supported ? (
           <>
-            <div className="flex items-center justify-between text-[13px] text-[#A6ADA2]">
+            <div className="flex items-center justify-between text-[13px] text-[var(--text-secondary)]">
               <span>Used: {formatBytes(storageInfo.usedBytes)}</span>
               <span>Quota: {formatBytes(storageInfo.quotaBytes)}</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-[#42483F] overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-[var(--progress-track)] overflow-hidden">
               <div
-                className="h-full bg-[#B18A5A]"
-                style={{ width: `${Math.max(usedPct, storageInfo.usedBytes > 0 ? 2 : 0)}%` }}
+                className="h-full bg-[var(--accent-primary)]"
+                style={{
+                  width: `${Math.max(usedPct, storageInfo.usedBytes > 0 ? 2 : 0)}%`,
+                }}
               />
             </div>
           </>
         ) : (
-          <p className="text-[13px] text-[#A6ADA2]">
+          <p className="text-[13px] text-[var(--text-secondary)]">
             Storage estimate API is not available in this browser.
           </p>
         )}
@@ -182,72 +309,20 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
           <button
             type="button"
             onClick={() => void handleRequestPersist()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] bg-[#252B25] border border-[#343B34] text-[12px] font-medium text-[#F0EEE6] hover:border-[#B18A5A]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
-            <ShieldCheck size={15} className="text-[#8D9984]" />
+            <ShieldCheck size={15} className="text-[var(--accent-primary)]" />
             <span>Request Persistent Storage</span>
           </button>
         )}
       </section>
 
-      {/* Experience & Motion Preferences */}
-      <section className="p-4 rounded-[14px] bg-[#1C211D] border border-[#343B34] space-y-3">
-        <h2 className="text-[15px] font-semibold text-[#F0EEE6]">
-          Appearance & Playback
-        </h2>
-
-        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-          <div>
-            <p className="text-[14px] text-[#F0EEE6]">Dynamic album background</p>
-            <p className="text-[12px] text-[#A6ADA2]">
-              Subtle desaturated tint behind Now Playing artwork
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={dynamicBackground}
-            onChange={(e) => void updateSettings({ dynamicBackground: e.target.checked })}
-            className="w-4 h-4 accent-[#B18A5A]"
-          />
-        </label>
-
-        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-          <div>
-            <p className="text-[14px] text-[#F0EEE6]">Audio-reactive visualizer</p>
-            <p className="text-[12px] text-[#A6ADA2]">
-              Real-time Web Audio spectrum on Now Playing
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={visualizerEnabled}
-            onChange={(e) => void updateSettings({ visualizerEnabled: e.target.checked })}
-            className="w-4 h-4 accent-[#B18A5A]"
-          />
-        </label>
-
-        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-          <div>
-            <p className="text-[14px] text-[#F0EEE6]">Reduced motion</p>
-            <p className="text-[12px] text-[#A6ADA2]">
-              Minimize transitions and disable waveform animation
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={reducedMotion}
-            onChange={(e) => void updateSettings({ reducedMotion: e.target.checked })}
-            className="w-4 h-4 accent-[#B18A5A]"
-          />
-        </label>
-      </section>
-
       {/* Library & Backup */}
-      <section className="p-4 rounded-[14px] bg-[#1C211D] border border-[#343B34] space-y-3">
-        <h2 className="text-[15px] font-semibold text-[#F0EEE6]">
+      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] space-y-3">
+        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
           Library & Backup
         </h2>
-        <p className="text-[12px] text-[#A6ADA2]">
+        <p className="text-[12px] text-[var(--text-secondary)]">
           {pluralize(tracks.length, 'track')} stored locally in IndexedDB. Backup exports
           playlists, favourites, and track metadata as JSON.
         </p>
@@ -256,7 +331,7 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
           <button
             type="button"
             onClick={onImportClick}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] bg-[#B18A5A] text-[#141714] font-semibold text-[13px]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] font-semibold text-[13px]"
           >
             <FolderPlus size={15} />
             <span>Import Music</span>
@@ -265,18 +340,18 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
           <button
             type="button"
             onClick={() => void handleExportBackup()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] bg-[#252B25] border border-[#343B34] text-[13px] font-medium text-[#F0EEE6]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[13px] font-medium text-[var(--text-primary)]"
           >
-            <Download size={15} className="text-[#B18A5A]" />
+            <Download size={15} className="text-[var(--accent-primary)]" />
             <span>Export Backup</span>
           </button>
 
           <button
             type="button"
             onClick={() => restoreInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] bg-[#252B25] border border-[#343B34] text-[13px] font-medium text-[#F0EEE6]"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[13px] font-medium text-[var(--text-primary)]"
           >
-            <Upload size={15} className="text-[#8D9984]" />
+            <Upload size={15} className="text-[var(--accent-secondary)]" />
             <span>Restore Metadata</span>
           </button>
           <input
@@ -288,33 +363,33 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
           />
         </div>
 
-        <div className="pt-2 border-t border-[#343B34]">
+        <div className="pt-2 border-t border-[var(--border-subtle)]">
           {!confirmClear ? (
             <button
               type="button"
               disabled={tracks.length === 0}
               onClick={() => setConfirmClear(true)}
-              className="inline-flex items-center gap-2 text-[13px] text-[#B86B5E] disabled:opacity-40"
+              className="inline-flex items-center gap-2 text-[13px] text-[var(--danger)] disabled:opacity-40"
             >
               <Trash2 size={15} />
               <span>Clear Local Music Library</span>
             </button>
           ) : (
             <div className="flex items-center gap-3">
-              <span className="text-[12px] text-[#B86B5E]">
+              <span className="text-[12px] text-[var(--danger)]">
                 Delete all imported tracks & playlists?
               </span>
               <button
                 type="button"
                 onClick={() => void handleClearLibrary()}
-                className="px-3 py-1 rounded-[6px] bg-[#B86B5E] text-[#141714] text-[12px] font-semibold"
+                className="px-3 py-1 rounded-[6px] bg-[var(--danger)] text-white text-[12px] font-semibold"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmClear(false)}
-                className="text-[12px] text-[#A6ADA2]"
+                className="text-[12px] text-[var(--text-secondary)]"
               >
                 Cancel
               </button>
@@ -323,11 +398,13 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
         </div>
       </section>
 
-      {/* About & Compatibility */}
-      <section className="p-4 rounded-[14px] bg-[#1C211D] border border-[#343B34] space-y-2 text-[12px] text-[#A6ADA2]">
-        <div className="flex items-center justify-between text-[#F0EEE6]">
+      {/* About */}
+      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2 text-[12px] text-[var(--text-secondary)]">
+        <div className="flex items-center justify-between text-[var(--text-primary)]">
           <span className="font-semibold text-[14px]">Analog Afterhours</span>
-          <span className="text-[#8D9984]">v1.0.0</span>
+          <span className="text-[var(--accent-primary)] font-medium">
+            Studio Mist • v1.1.0
+          </span>
         </div>
         <p>
           100% local-first offline music player. No accounts, no servers, no tracking.

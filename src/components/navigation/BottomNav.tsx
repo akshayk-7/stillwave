@@ -1,5 +1,7 @@
 import { Home, ListMusic, Music, Settings } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { ScreenRoute } from '../../types/music';
+import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 
 interface BottomNavProps {
   activeTab: ScreenRoute['tab'];
@@ -18,15 +20,19 @@ const NAV_ITEMS: Array<{
 ];
 
 export function BottomNav({ activeTab, onNavigate }: BottomNavProps) {
+  const reducedMotion = useReducedMotionPref();
   const effectiveTab =
     activeTab === 'albums' || activeTab === 'artists' ? 'songs' : activeTab;
 
   return (
     <nav
-      aria-label="Primary navigation"
-      className="fixed bottom-0 inset-x-0 z-30 bg-[#1C211D]/95 backdrop-blur-md border-t border-[#343B34] pb-[var(--safe-bottom)]"
+      aria-label="Primary dock navigation"
+      className="fixed bottom-0 inset-x-0 z-[var(--z-dock)] px-3 pb-[calc(var(--safe-bottom)+10px)] pointer-events-none"
     >
-      <div className="max-w-3xl mx-auto h-[64px] grid grid-cols-4">
+      <div
+        className="max-w-md mx-auto h-[62px] rounded-[22px] border border-[var(--border-subtle)] shadow-[var(--shadow-md)] px-1.5 grid grid-cols-4 items-center pointer-events-auto backdrop-blur-md"
+        style={{ backgroundColor: 'var(--dock-bg)' }}
+      >
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = effectiveTab === id;
           return (
@@ -35,12 +41,41 @@ export function BottomNav({ activeTab, onNavigate }: BottomNavProps) {
               type="button"
               onClick={() => onNavigate({ tab: id })}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors ${
-                isActive ? 'text-[#B18A5A]' : 'text-[#A6ADA2] hover:text-[#F0EEE6]'
-              }`}
+              className="relative flex flex-col items-center justify-center gap-0.5 h-[48px] rounded-[16px] transition-colors"
             >
-              <Icon size={20} strokeWidth={isActive ? 2.1 : 1.75} />
-              <span className="text-[11px] font-medium tracking-wide">{label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="dock-active-pill"
+                  transition={
+                    reducedMotion
+                      ? { duration: 0.01 }
+                      : { type: 'spring', stiffness: 420, damping: 32 }
+                  }
+                  className="absolute inset-0.5 rounded-[15px] bg-[var(--accent-primary-soft)] border border-[var(--accent-primary)]/20"
+                />
+              )}
+              <motion.span
+                animate={
+                  reducedMotion
+                    ? undefined
+                    : { scale: isActive ? 1.06 : 1, y: isActive ? -0.5 : 0 }
+                }
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className={`relative z-10 ${
+                  isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon size={19} strokeWidth={isActive ? 2.2 : 1.75} />
+              </motion.span>
+              <span
+                className={`relative z-10 text-[10.5px] tracking-wide transition-colors ${
+                  isActive
+                    ? 'font-semibold text-[var(--text-primary)]'
+                    : 'font-medium text-[var(--text-muted)]'
+                }`}
+              >
+                {label}
+              </span>
             </button>
           );
         })}
@@ -48,4 +83,3 @@ export function BottomNav({ activeTab, onNavigate }: BottomNavProps) {
     </nav>
   );
 }
-

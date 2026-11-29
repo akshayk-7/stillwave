@@ -1,54 +1,133 @@
-:root {
-  /* Core Palette */
-  --bg-main: #141714;
-  --bg-secondary: #1C211D;
-  --bg-card: #252B25;
-  --bg-elevated: #292F29;
-
-  /* Typography Colors */
-  --text-primary: #F0EEE6;
-  --text-secondary: #A6ADA2;
-
-  /* Accents */
-  --accent-bronze: #B18A5A;
-  --accent-bronze-soft: rgba(177, 138, 90, 0.16);
-  --accent-sage: #8D9984;
-  --accent-sage-soft: rgba(141, 153, 132, 0.14);
-
-  /* Structural */
-  --border-subtle: #343B34;
-  --progress-track: #42483F;
-  --danger: #B86B5E;
-
-  /* Dynamic Album Tint (updated at runtime, restrained) */
-  --album-tint: rgba(177, 138, 90, 0.08);
+:root,
+[data-theme="light"] {
+  /* Studio Mist — Default Warm-Light Palette */
+  --bg-main: #F3F4F1;
+  --bg-primary: #FBFCF9;
+  --bg-secondary: #E8ECE7;
+  --bg-card: #FBFCF9;
+  --bg-elevated: #FFFFFF;
 
   /* Typography */
+  --text-primary: #202722;
+  --text-secondary: #6F7972;
+  --text-muted: #929B94;
+
+  /* Borders & Tracks */
+  --border-subtle: #DCE2DB;
+  --progress-track: #DCE2DB;
+
+  /* Accents */
+  --accent-primary: #587A78;
+  --accent-primary-soft: rgba(88, 122, 120, 0.12);
+  --accent-secondary: #8CA8A5;
+  --accent-waveform: #9CB8B6;
+  --accent-warm: #B88B5B;
+  --dark-contrast: #303A35;
+  --accent-on-primary: #FBFCF9;
+  --danger: #B35C50;
+
+  /* Surfaces & Overlays */
+  --dock-bg: rgba(251, 252, 249, 0.9);
+  --scrim: rgba(32, 39, 34, 0.35);
+
+  /* Typography Scale */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
 
   /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
   --radius-full: 9999px;
 
-  /* Shadows (restrained editorial depth) */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+  /* Shadows (subtle editorial depth) */
+  --shadow-sm: 0 2px 8px rgba(32, 39, 34, 0.05);
+  --shadow-md: 0 8px 24px rgba(32, 39, 34, 0.08);
+  --shadow-lg: 0 16px 40px rgba(32, 39, 34, 0.12);
 
-  /* Motion Durations */
+  /* Motion Durations & Easing */
   --duration-fast: 150ms;
   --duration-ui: 220ms;
   --duration-page: 250ms;
-  --duration-sheet: 300ms;
+  --duration-sheet: 320ms;
   --duration-bg: 450ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index Scale */
+  --z-base: 1;
+  --z-dock: 30;
+  --z-modal: 40;
+  --z-drawer: 50;
+  --z-toast: 60;
 
   /* Safe Areas & Layout */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --bottom-nav-height: 64px;
-  --mini-player-height: 64px;
+  --mini-player-height: 62px;
 }
 
+[data-theme="dark"] {
+  /* Graphite & Muted Teal — Optional Dark Theme */
+  --bg-main: #151918;
+  --bg-primary: #1D2321;
+  --bg-secondary: #1A1F1E;
+  --bg-card: #202725;
+  --bg-elevated: #28302D;
+
+  --text-primary: #EEF1EE;
+  --text-secondary: #A1ACA6;
+  --text-muted: #76827B;
+
+  --border-subtle: #2F3935;
+  --progress-track: #34403C;
+
+  --accent-primary: #6D9491;
+  --accent-primary-soft: rgba(109, 148, 145, 0.16);
+  --accent-secondary: #8CA8A5;
+  --accent-waveform: #88A8A5;
+  --accent-warm: #C49664;
+  --dark-contrast: #E3E8E4;
+  --accent-on-primary: #151918;
+  --danger: #C97669;
+
+  --dock-bg: rgba(32, 39, 37, 0.9);
+  --scrim: rgba(10, 12, 11, 0.65);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+
+[data-theme="dark"] {
+  /* Graphite & Muted Teal — Optional Dark Theme */
+  --bg-main: #151918;
+  --bg-primary: #1D2321;
+  --bg-secondary: #1A1F1E;
+  --bg-card: #202725;
+  --bg-elevated: #28302D;
+
+  --text-primary: #EEF1EE;
+  --text-secondary: #A1ACA6;
+  --text-muted: #76827B;
+
+  --border-subtle: #2F3935;
+  --progress-track: #34403C;
+
+  --accent-primary: #6D9491;
+  --accent-primary-soft: rgba(109, 148, 145, 0.16);
+  --accent-secondary: #8CA8A5;
+  --accent-waveform: #88A8A5;
+  --accent-warm: #C49664;
+  --dark-contrast: #E3E8E4;
+  --accent-on-primary: #151918;
+  --danger: #C97669;
+
+  --dock-bg: rgba(32, 39, 37, 0.9);
+  --scrim: rgba(10, 12, 11, 0.65);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.48);
+}

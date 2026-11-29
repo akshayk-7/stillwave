@@ -102,8 +102,8 @@ export function App() {
   };
 
   const bottomPaddingClass = currentTrackId
-    ? 'pb-[calc(var(--bottom-nav-height)+var(--mini-player-height)+var(--safe-bottom)+28px)]'
-    : 'pb-[calc(var(--bottom-nav-height)+var(--safe-bottom)+24px)]';
+    ? 'pb-[calc(var(--bottom-nav-height)+var(--mini-player-height)+var(--safe-bottom)+42px)]'
+    : 'pb-[calc(var(--bottom-nav-height)+var(--safe-bottom)+32px)]';
 
   const routeKey =
     route.tab +
@@ -113,7 +113,7 @@ export function App() {
 
   return (
     <div
-      className="min-h-[100dvh] bg-[#141714] text-[#F0EEE6] relative"
+      className="min-h-[100dvh] bg-[var(--bg-main)] text-[var(--text-primary)] relative"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDraggingFiles(true);
@@ -141,12 +141,12 @@ export function App() {
       />
 
       {isDraggingFiles && (
-        <div className="fixed inset-0 z-50 bg-[#141714]/90 border-2 border-dashed border-[#B18A5A] flex items-center justify-center p-6 pointer-events-none">
+        <div className="fixed inset-0 z-[var(--z-toast)] bg-[var(--bg-main)]/92 border-2 border-dashed border-[var(--accent-primary)] flex items-center justify-center p-6 pointer-events-none">
           <div className="text-center">
-            <p className="text-[18px] font-semibold text-[#F0EEE6]">
+            <p className="text-[18px] font-semibold text-[var(--text-primary)]">
               Drop audio files to import
             </p>
-            <p className="text-[13px] text-[#A6ADA2] mt-1">
+            <p className="text-[13px] text-[var(--text-secondary)] mt-1">
               Stored locally on your device in IndexedDB
             </p>
           </div>
@@ -231,4 +231,3 @@ export function App() {
 }
 
 export default App;
-

@@ -21,7 +21,7 @@ export function ArtworkImage({
         src={src}
         alt={alt}
         loading="lazy"
-        className={`${sizeClass} ${roundedClass} object-cover shrink-0 bg-[#1C211D] border border-[#343B34]`}
+        className={`${sizeClass} ${roundedClass} object-cover shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-subtle)]`}
       />
     );
   }
@@ -29,10 +29,9 @@ export function ArtworkImage({
   return (
     <div
       aria-label={alt}
-      className={`${sizeClass} ${roundedClass} shrink-0 bg-[#1C211D] border border-[#343B34] flex items-center justify-center text-[#8D9984]`}
+      className={`${sizeClass} ${roundedClass} shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-secondary)]`}
     >
       <Disc3 size={iconSize} strokeWidth={1.5} />
     </div>
   );
 }
-

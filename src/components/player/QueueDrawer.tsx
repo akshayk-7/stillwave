@@ -33,7 +33,8 @@ export function QueueDrawer() {
           animate={{ opacity: 1 }}
           exit={reducedMotion ? undefined : { opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[var(--z-drawer)] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          style={{ backgroundColor: 'var(--scrim)' }}
           onClick={() => setQueueOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -45,12 +46,12 @@ export function QueueDrawer() {
             exit={reducedMotion ? undefined : { y: 40 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[82dvh] flex flex-col rounded-t-[20px] sm:rounded-[16px] bg-[#1C211D] border border-[#343B34] shadow-[0_16px_40px_rgba(0,0,0,0.5)] pb-[var(--safe-bottom)]"
+            className="w-full sm:max-w-lg max-h-[82dvh] flex flex-col rounded-t-[22px] sm:rounded-[18px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-lg)] pb-[var(--safe-bottom)]"
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#343B34]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
               <div>
-                <h2 className="text-[16px] font-semibold text-[#F0EEE6]">Up Next</h2>
-                <p className="text-[12px] text-[#A6ADA2]">
+                <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">Up Next</h2>
+                <p className="text-[12px] text-[var(--text-secondary)]">
                   {queuedTracks.length} {queuedTracks.length === 1 ? 'track' : 'tracks'} in queue
                 </p>
               </div>
@@ -59,7 +60,7 @@ export function QueueDrawer() {
                   <button
                     type="button"
                     onClick={clearQueue}
-                    className="px-3 py-1.5 rounded-[8px] text-[12px] font-medium text-[#A6ADA2] hover:text-[#F0EEE6] hover:bg-[#252B25]"
+                    className="px-3 py-1.5 rounded-[8px] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                   >
                     Clear
                   </button>
@@ -68,7 +69,7 @@ export function QueueDrawer() {
                   type="button"
                   onClick={() => setQueueOpen(false)}
                   aria-label="Close queue"
-                  className="p-2 text-[#A6ADA2] hover:text-[#F0EEE6]"
+                  className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <X size={18} />
                 </button>
@@ -77,7 +78,7 @@ export function QueueDrawer() {
 
             <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
               {queuedTracks.length === 0 ? (
-                <p className="text-center text-[13px] text-[#A6ADA2] py-10">
+                <p className="text-center text-[13px] text-[var(--text-secondary)] py-10">
                   Your playback queue is empty.
                 </p>
               ) : (
@@ -87,7 +88,9 @@ export function QueueDrawer() {
                     <div
                       key={`${track.id}-${index}`}
                       className={`flex items-center gap-3 px-2.5 py-2 rounded-[10px] ${
-                        isCurrent ? 'bg-[#252B25] border border-[#343B34]' : 'hover:bg-[#252B25]/60'
+                        isCurrent
+                          ? 'bg-[var(--bg-secondary)] border border-[var(--border-subtle)]'
+                          : 'hover:bg-[var(--bg-secondary)]/60'
                       }`}
                     >
                       <button
@@ -105,12 +108,14 @@ export function QueueDrawer() {
                         <div className="min-w-0 flex-1">
                           <p
                             className={`text-[13px] font-medium truncate ${
-                              isCurrent ? 'text-[#B18A5A]' : 'text-[#F0EEE6]'
+                              isCurrent
+                                ? 'text-[var(--accent-primary)]'
+                                : 'text-[var(--text-primary)]'
                             }`}
                           >
                             {track.title}
                           </p>
-                          <p className="text-[11px] text-[#A6ADA2] truncate">
+                          <p className="text-[11px] text-[var(--text-secondary)] truncate">
                             {track.artist} • {formatDuration(track.duration)}
                           </p>
                         </div>
@@ -122,7 +127,7 @@ export function QueueDrawer() {
                           disabled={index === 0}
                           onClick={() => reorderQueue(index, index - 1)}
                           aria-label={`Move ${track.title} up`}
-                          className="p-1.5 text-[#A6ADA2] hover:text-[#F0EEE6] disabled:opacity-30"
+                          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30"
                         >
                           <ArrowUp size={15} />
                         </button>
@@ -131,7 +136,7 @@ export function QueueDrawer() {
                           disabled={index === queuedTracks.length - 1}
                           onClick={() => reorderQueue(index, index + 1)}
                           aria-label={`Move ${track.title} down`}
-                          className="p-1.5 text-[#A6ADA2] hover:text-[#F0EEE6] disabled:opacity-30"
+                          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30"
                         >
                           <ArrowDown size={15} />
                         </button>
@@ -140,7 +145,7 @@ export function QueueDrawer() {
                             type="button"
                             onClick={() => removeFromQueue(index)}
                             aria-label={`Remove ${track.title} from queue`}
-                            className="p-1.5 text-[#A6ADA2] hover:text-[#B86B5E]"
+                            className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--danger)]"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -157,4 +162,3 @@ export function QueueDrawer() {
     </AnimatePresence>
   );
 }
-

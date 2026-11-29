@@ -62,7 +62,7 @@ export function AlbumsScreen({
         <button
           type="button"
           onClick={() => onNavigate({ tab: 'albums' })}
-          className="inline-flex items-center gap-1.5 text-[13px] text-[#A6ADA2] hover:text-[#F0EEE6]"
+          className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           <ArrowLeft size={16} />
           <span>Albums</span>
@@ -77,11 +77,13 @@ export function AlbumsScreen({
             iconSize={28}
           />
           <div className="min-w-0 flex-1">
-            <h1 className="text-[20px] font-semibold text-[#F0EEE6] truncate">
+            <h1 className="text-[20px] font-semibold text-[var(--text-primary)] truncate">
               {activeAlbum.title}
             </h1>
-            <p className="text-[13px] text-[#A6ADA2] truncate">{activeAlbum.artist}</p>
-            <p className="text-[12px] text-[#8D9984] mt-0.5">
+            <p className="text-[13px] text-[var(--text-secondary)] truncate">
+              {activeAlbum.artist}
+            </p>
+            <p className="text-[12px] text-[var(--accent-primary)] mt-0.5">
               {pluralize(albumTracks.length, 'track')}
             </p>
           </div>
@@ -90,7 +92,7 @@ export function AlbumsScreen({
               type="button"
               onClick={() => void playTrack(albumTracks[0].id, activeAlbum.trackIds)}
               aria-label={`Play ${activeAlbum.title}`}
-              className="w-11 h-11 rounded-full bg-[#B18A5A] text-[#141714] flex items-center justify-center shrink-0"
+              className="w-11 h-11 rounded-full bg-[var(--accent-primary)] text-[var(--accent-on-primary)] flex items-center justify-center shrink-0 shadow-[var(--shadow-sm)]"
             >
               <Play size={18} fill="currentColor" className="ml-0.5" />
             </button>
@@ -121,20 +123,24 @@ export function AlbumsScreen({
           <button
             type="button"
             onClick={() => onNavigate({ tab: 'home' })}
-            className="inline-flex items-center gap-1 text-[12px] text-[#A6ADA2] hover:text-[#F0EEE6] mb-1"
+            className="inline-flex items-center gap-1 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-1"
           >
             <ArrowLeft size={14} />
             <span>Home</span>
           </button>
-          <h1 className="text-[20px] font-semibold text-[#F0EEE6]">Albums</h1>
-          <p className="text-[12px] text-[#A6ADA2]">{pluralize(albums.length, 'album')}</p>
+          <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">Albums</h1>
+          <p className="text-[12px] text-[var(--text-secondary)]">
+            {pluralize(albums.length, 'album')}
+          </p>
         </div>
       </header>
 
       {albums.length === 0 ? (
-        <div className="py-12 text-center rounded-[14px] bg-[#1C211D] border border-[#343B34]">
-          <Disc3 size={28} className="mx-auto text-[#8D9984] mb-3" />
-          <p className="text-[14px] text-[#A6ADA2]">No albums in your library yet.</p>
+        <div className="py-12 text-center rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
+          <Disc3 size={28} className="mx-auto text-[var(--accent-secondary)] mb-3" />
+          <p className="text-[14px] text-[var(--text-secondary)]">
+            No albums in your library yet.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
@@ -143,7 +149,7 @@ export function AlbumsScreen({
               key={album.key}
               type="button"
               onClick={() => onNavigate({ tab: 'albums', albumKey: album.key })}
-              className="text-left p-2.5 rounded-[12px] bg-[#1C211D] border border-[#343B34] hover:border-[#42483F] transition-colors"
+              className="text-left p-2.5 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/40 shadow-[var(--shadow-sm)] transition-colors"
             >
               <ArtworkImage
                 src={album.artworkUrl}
@@ -152,11 +158,13 @@ export function AlbumsScreen({
                 roundedClass="rounded-[10px]"
                 iconSize={30}
               />
-              <p className="text-[13px] font-semibold text-[#F0EEE6] truncate mt-2.5">
+              <p className="text-[13px] font-semibold text-[var(--text-primary)] truncate mt-2.5">
                 {album.title}
               </p>
-              <p className="text-[11px] text-[#A6ADA2] truncate">{album.artist}</p>
-              <p className="text-[11px] text-[#8D9984] mt-0.5">
+              <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                {album.artist}
+              </p>
+              <p className="text-[11px] text-[var(--accent-primary)] mt-0.5">
                 {pluralize(album.trackIds.length, 'track')}
               </p>
             </button>
@@ -166,4 +174,3 @@ export function AlbumsScreen({
     </div>
   );
 }
-

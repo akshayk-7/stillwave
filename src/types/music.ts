@@ -2,6 +2,8 @@ export type RepeatMode = 'off' | 'all' | 'one';
 
 export type SortField = 'title' | 'artist' | 'album' | 'addedAt';
 export type SortOrder = 'asc' | 'desc';
+export type ThemeMode = 'light' | 'dark';
+export type SongsViewMode = 'list' | 'curved';
 
 export type ScreenRoute =
   | { tab: 'home' }
@@ -62,9 +64,12 @@ export interface PlaybackStateRecord {
 
 export interface AppSettings {
   id: 'singleton';
+  theme: ThemeMode;
   reducedMotion: boolean;
   dynamicBackground: boolean;
   visualizerEnabled: boolean;
+  vinylPresentation: boolean;
+  songsViewMode: SongsViewMode;
 }
 
 export interface ImportProgress {
@@ -96,4 +101,3 @@ export interface ArtistSummary {
   albumCount: number;
   artworkUrl?: string;
 }
-

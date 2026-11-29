@@ -23,12 +23,12 @@ export function MiniPlayer() {
 
   return (
     <motion.div
-      initial={reducedMotion ? false : { y: 16, opacity: 0 }}
+      initial={reducedMotion ? false : { y: 18, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="fixed left-0 right-0 bottom-[calc(var(--bottom-nav-height)+var(--safe-bottom)+8px)] z-30 px-3 pointer-events-none"
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed left-0 right-0 bottom-[calc(var(--bottom-nav-height)+var(--safe-bottom)+20px)] z-[var(--z-dock)] px-3 pointer-events-none"
     >
-      <div className="max-w-3xl mx-auto pointer-events-auto rounded-[12px] bg-[#252B25] border border-[#343B34] shadow-[0_8px_24px_rgba(0,0,0,0.4)] overflow-hidden">
+      <div className="max-w-md mx-auto pointer-events-auto rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-md)] overflow-hidden">
         <div className="flex items-center gap-3 px-3 py-2">
           <button
             type="button"
@@ -40,14 +40,14 @@ export function MiniPlayer() {
               src={currentTrack.artworkUrl}
               alt={currentTrack.title}
               sizeClass="w-10 h-10"
-              roundedClass="rounded-[8px]"
+              roundedClass="rounded-[10px]"
               iconSize={16}
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-[#F0EEE6] truncate">
+              <p className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
                 {currentTrack.title}
               </p>
-              <p className="text-[11px] text-[#A6ADA2] truncate">
+              <p className="text-[11px] text-[var(--text-secondary)] truncate">
                 {currentTrack.artist}
               </p>
             </div>
@@ -58,25 +58,29 @@ export function MiniPlayer() {
               type="button"
               onClick={() => void togglePlayPause()}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="w-10 h-10 rounded-full bg-[#292F29] border border-[#343B34] flex items-center justify-center text-[#F0EEE6] hover:border-[#B18A5A] active:scale-95 transition-all"
+              className="w-9 h-9 rounded-full bg-[var(--accent-primary)] text-[var(--accent-on-primary)] flex items-center justify-center active:scale-95 transition-transform"
             >
-              {isPlaying ? <Pause size={17} /> : <Play size={17} className="ml-0.5" />}
+              {isPlaying ? (
+                <Pause size={15} fill="currentColor" />
+              ) : (
+                <Play size={15} fill="currentColor" className="ml-0.5" />
+              )}
             </button>
 
             <button
               type="button"
               onClick={() => setQueueOpen(true)}
               aria-label="Open queue"
-              className="w-10 h-10 rounded-full flex items-center justify-center text-[#A6ADA2] hover:text-[#F0EEE6] transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
-              <ListMusic size={18} />
+              <ListMusic size={17} />
             </button>
           </div>
         </div>
 
-        <div className="h-[2px] w-full bg-[#42483F]">
+        <div className="h-[2.5px] w-full bg-[var(--progress-track)]">
           <div
-            className="h-full bg-[#B18A5A] transition-[width] duration-200 ease-linear"
+            className="h-full bg-[var(--accent-primary)] transition-[width] duration-200 ease-linear"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -84,4 +88,3 @@ export function MiniPlayer() {
     </motion.div>
   );
 }
-

@@ -45,8 +45,11 @@ export const DEFAULT_PLAYBACK_STATE: PlaybackStateRecord = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'singleton',
+  theme: 'light',
   reducedMotion: false,
   dynamicBackground: true,
   visualizerEnabled: true,
+  vinylPresentation: true,
+  songsViewMode: 'list',
 };
 

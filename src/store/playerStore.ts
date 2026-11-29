@@ -73,7 +73,7 @@ function persistPlaybackState(state: PlayerState): void {
     volume: state.volume,
     playbackRate: state.playbackRate,
   };
-  db.playbackState.put(record).catch(() => {});
+  db.playbackState.put(record).catch(() => { });
 }
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
@@ -250,7 +250,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
     if (fromEnded && repeat === 'one' && currentTrackId) {
       audioEngine.seek(0);
-      await audioEngine.play().catch(() => {});
+      await audioEngine.play().catch(() => { });
       return;
     }
 
