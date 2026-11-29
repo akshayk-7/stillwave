@@ -22,6 +22,7 @@ import { useLibraryStore } from '../../store/libraryStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { formatBytes, pluralize } from '../../utils/formatTime';
+import { BrandWordmark } from '../../components/common/BrandWordmark';
 
 interface SettingsScreenProps {
   onImportClick: () => void;
@@ -78,7 +79,7 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `analog-afterhours-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `stillwave-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setStatusMessage('Library metadata backup exported.');
@@ -399,10 +400,10 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
       </section>
 
       {/* About */}
-      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2 text-[12px] text-[var(--text-secondary)]">
-        <div className="flex items-center justify-between text-[var(--text-primary)]">
-          <span className="font-semibold text-[14px]">Analog Afterhours</span>
-          <span className="text-[var(--accent-primary)] font-medium">
+      <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-2.5 text-[12px] text-[var(--text-secondary)]">
+        <div className="flex items-start justify-between gap-3">
+          <BrandWordmark size="md" showTagline />
+          <span className="text-[var(--accent-primary)] font-medium shrink-0">
             Studio Mist • v1.1.0
           </span>
         </div>

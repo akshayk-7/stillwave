@@ -11,9 +11,9 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'Analog Afterhours',
-        short_name: 'Afterhours',
-        description: 'Personal offline music player with local library and audio-reactive visualizer.',
+        name: 'Stillwave',
+        short_name: 'Stillwave',
+        description: 'Your music. Your space. Personal offline music player.',
         theme_color: '#F3F4F1',
         background_color: '#F3F4F1',
         display: 'standalone',
@@ -42,6 +42,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cacheId: 'stillwave-pwa-v2',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',

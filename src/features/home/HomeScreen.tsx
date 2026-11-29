@@ -20,6 +20,7 @@ import { usePlayerStore } from '../../store/playerStore';
 import { formatDuration, pluralize } from '../../utils/formatTime';
 import { getTimeGreeting } from '../../utils/greeting';
 import { ArtworkImage } from '../../components/common/ArtworkImage';
+import { BrandWordmark } from '../../components/common/BrandWordmark';
 import { EmptyLibraryState } from '../../components/common/EmptyLibraryState';
 import {
   CoverflowCarousel,
@@ -153,9 +154,7 @@ export function HomeScreen({
       <header className="flex items-start justify-between gap-3 pt-1">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-primary)]">
-              Analog Afterhours
-            </span>
+            <BrandWordmark size="sm" />
             <span className="text-[11px] text-[var(--text-muted)]">•</span>
             <span className="text-[11px] text-[var(--text-secondary)]">
               {pluralize(tracks.length, 'song')}

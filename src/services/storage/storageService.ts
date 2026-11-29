@@ -4,7 +4,7 @@ import { db, DEFAULT_PLAYBACK_STATE, DEFAULT_SETTINGS } from '../database/db';
 export interface LibraryBackupPayload {
   version: 1;
   exportedAt: string;
-  app: 'Analog Afterhours';
+  app: 'Stillwave' | 'Analog Afterhours';
   tracks: Array<{
     id: string;
     title: string;
@@ -65,7 +65,7 @@ export async function exportLibraryBackup(): Promise<LibraryBackupPayload> {
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
-    app: 'Analog Afterhours',
+    app: 'Stillwave',
     tracks: tracks.map((t) => ({
       id: t.id,
       title: t.title,
@@ -86,7 +86,10 @@ export async function restoreLibraryBackup(
   jsonText: string
 ): Promise<{ restoredPlaylists: number; updatedTracks: number }> {
   const parsed = JSON.parse(jsonText) as Partial<LibraryBackupPayload>;
-  if (parsed.app !== 'Analog Afterhours' || parsed.version !== 1) {
+  if (
+    (parsed.app !== 'Stillwave' && parsed.app !== 'Analog Afterhours') ||
+    parsed.version !== 1
+  ) {
     throw new Error('Invalid backup file format.');
   }
 

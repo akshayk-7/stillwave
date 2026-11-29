@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#141714"/>
-  <circle cx="256" cy="256" r="168" fill="#1C211D" stroke="#343B34" stroke-width="6"/>
-  <circle cx="256" cy="256" r="126" stroke="#292F29" stroke-width="4"/>
-  <circle cx="256" cy="256" r="92" stroke="#343B34" stroke-width="3"/>
-  <circle cx="256" cy="256" r="56" fill="#252B25" stroke="#B18A5A" stroke-width="6"/>
-  <circle cx="256" cy="256" r="14" fill="#F0EEE6"/>
+  <rect width="512" height="512" rx="116" fill="#F3F4F1"/>
+  <rect x="28" y="28" width="456" height="456" rx="94" fill="#FBFCF9" stroke="#DCE2DB" stroke-width="6"/>
+  <path
+    d="M84 264C144 162 204 162 260 256C316 350 376 350 428 242"
+    stroke="#587A78"
+    stroke-width="24"
+    stroke-linecap="round"
+  />
+  <path
+    d="M84 294C148 346 212 336 272 252C328 174 382 184 428 272"
+    stroke="#8CA8A5"
+    stroke-width="16"
+    stroke-linecap="round"
+    opacity="0.9"
+  />
+  <circle cx="378" cy="170" r="14" fill="#B88B5B"/>
 </svg>
-
