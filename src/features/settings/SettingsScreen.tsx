@@ -2,6 +2,7 @@ import {
   Download,
   FolderPlus,
   HardDrive,
+  Monitor,
   Moon,
   ShieldCheck,
   Sun,
@@ -130,9 +131,11 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
   return (
     <div className="space-y-5">
       <header className="pt-1">
-        <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">Settings</h1>
-        <p className="text-[12px] text-[var(--text-secondary)]">
-          Studio Mist theme, local storage & playback
+        <h1 className="text-[24px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+          Settings
+        </h1>
+        <p className="text-[12.5px] text-[var(--text-secondary)]">
+          Theme, local storage & playback preferences
         </p>
       </header>
 
@@ -152,42 +155,49 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
         </div>
       )}
 
-      {/* Theme Selector */}
+      {/* Theme Selector (Light / Dark / System) */}
       <section className="p-4 rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] space-y-3">
-        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">Theme</h2>
-        <div className="grid grid-cols-2 gap-2.5">
+        <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
+          Appearance
+        </h2>
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => void updateSettings({ theme: 'light' })}
             aria-pressed={theme === 'light'}
-            className={`flex items-center gap-2.5 p-3 rounded-[12px] border text-left transition-colors ${
-              theme === 'light'
-                ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] text-[var(--text-primary)]'
-                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
-            }`}
+            className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] border text-center transition-colors ${theme === 'light'
+                ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
           >
-            <Sun size={17} className="text-[var(--accent-warm)] shrink-0" />
-            <div>
-              <p className="text-[13px] font-semibold">Studio Mist</p>
-              <p className="text-[11px] opacity-80">Warm light</p>
-            </div>
+            <Sun size={17} />
+            <span className="text-[12.5px] font-semibold">Light</span>
           </button>
 
           <button
             type="button"
             onClick={() => void updateSettings({ theme: 'dark' })}
             aria-pressed={theme === 'dark'}
-            className={`flex items-center gap-2.5 p-3 rounded-[12px] border text-left transition-colors ${
-              theme === 'dark'
-                ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] text-[var(--text-primary)]'
-                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
-            }`}
+            className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] border text-center transition-colors ${theme === 'dark'
+                ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
           >
-            <Moon size={17} className="text-[var(--accent-primary)] shrink-0" />
-            <div>
-              <p className="text-[13px] font-semibold">Graphite Teal</p>
-              <p className="text-[11px] opacity-80">Low-light</p>
-            </div>
+            <Moon size={17} />
+            <span className="text-[12.5px] font-semibold">Dark</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void updateSettings({ theme: 'system' })}
+            aria-pressed={theme === 'system'}
+            className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] border text-center transition-colors ${theme === 'system'
+                ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+          >
+            <Monitor size={17} />
+            <span className="text-[12.5px] font-semibold">System</span>
           </button>
         </div>
       </section>
@@ -404,7 +414,7 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
         <div className="flex items-start justify-between gap-3">
           <BrandWordmark size="md" showTagline />
           <span className="text-[var(--accent-primary)] font-medium shrink-0">
-            Studio Mist • v1.1.0
+            StillWave • v0.2.0
           </span>
         </div>
         <p>

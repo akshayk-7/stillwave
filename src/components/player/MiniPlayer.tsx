@@ -23,12 +23,12 @@ export function MiniPlayer() {
 
   return (
     <motion.div
-      initial={reducedMotion ? false : { y: 18, opacity: 0 }}
+      initial={reducedMotion ? false : { y: 16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed left-0 right-0 bottom-[calc(var(--bottom-nav-height)+var(--safe-bottom)+20px)] z-[var(--z-dock)] px-3 pointer-events-none"
+      className="fixed left-0 right-0 bottom-[calc(var(--bottom-nav-height)+var(--safe-bottom)+18px)] z-[var(--z-dock)] px-3.5 pointer-events-none"
     >
-      <div className="max-w-md mx-auto pointer-events-auto rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-md)] overflow-hidden">
+      <div className="max-w-lg mx-auto pointer-events-auto rounded-[16px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-md)] overflow-hidden">
         <div className="flex items-center gap-3 px-3 py-2">
           <button
             type="button"
@@ -47,18 +47,18 @@ export function MiniPlayer() {
               <p className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
                 {currentTrack.title}
               </p>
-              <p className="text-[11px] text-[var(--text-secondary)] truncate">
+              <p className="text-[11.5px] text-[var(--text-secondary)] truncate">
                 {currentTrack.artist}
               </p>
             </div>
           </button>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => void togglePlayPause()}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="w-9 h-9 rounded-full bg-[var(--accent-primary)] text-[var(--accent-on-primary)] flex items-center justify-center active:scale-95 transition-transform"
+              className="w-9 h-9 rounded-full bg-[var(--accent-primary)] text-[var(--accent-on-primary)] flex items-center justify-center active:scale-95 transition-transform shadow-[var(--shadow-sm)]"
             >
               {isPlaying ? (
                 <Pause size={15} fill="currentColor" />

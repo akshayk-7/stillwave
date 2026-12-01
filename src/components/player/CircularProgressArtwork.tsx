@@ -1,9 +1,7 @@
-import { Disc3 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useRef } from 'react';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 import { useSettingsStore } from '../../store/settingsStore';
-import { formatDuration } from '../../utils/formatTime';
 
 interface CircularProgressArtworkProps {
   artworkUrl?: string;
@@ -28,11 +26,13 @@ export function CircularProgressArtwork({
 
   const size = 256;
   const strokeWidth = 3.5;
-  const radius = 118;
+  const radius = 120;
   const cx = size / 2;
   const cy = size / 2;
 
-  const sweepDeg = 270;
+  // Clean 280-degree outer progress arc starting near bottom-left
+  const sweepDeg = 280;
+  const arcStartClock = 220;
   const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
 
   const polarToCartesian = (angleDeg: number) => {
@@ -50,7 +50,6 @@ export function CircularProgressArtwork({
     return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`;
   };
 
-  const arcStartClock = 225;
   const arcEndClock = arcStartClock + sweepDeg;
   const currentClock = arcStartClock + sweepDeg * progress;
 
@@ -80,7 +79,7 @@ export function CircularProgressArtwork({
 
   return (
     <div className="relative flex flex-col items-center">
-      <div className="relative w-[256px] h-[256px] md:w-[276px] md:h-[276px] flex items-center justify-center">
+      <div className="relative w-[244px] h-[244px] md:w-[268px] md:h-[268px] flex items-center justify-center">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${size} ${size}`}
@@ -119,15 +118,15 @@ export function CircularProgressArtwork({
           <circle
             cx={thumbPos.x}
             cy={thumbPos.y}
-            r={5.5}
-            fill="var(--bg-elevated)"
-            stroke="var(--accent-warm)"
-            strokeWidth={2.2}
+            r={5}
+            fill="var(--accent-primary)"
+            stroke="var(--bg-elevated)"
+            strokeWidth={2}
           />
         </svg>
 
         <div
-          className={`relative w-[204px] h-[204px] md:w-[220px] md:h-[220px] rounded-full overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-lg)] flex items-center justify-center pointer-events-none ${
+          className={`relative w-[212px] h-[212px] md:w-[234px] md:h-[234px] rounded-full overflow-hidden bg-[var(--bg-elevated)] border-4 border-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex items-center justify-center pointer-events-none ${
             shouldSpin
               ? `aa-vinyl-spin ${isPlaying ? '' : 'aa-vinyl-paused'}`
               : ''
@@ -136,10 +135,10 @@ export function CircularProgressArtwork({
           <AnimatePresence mode="wait">
             <motion.div
               key={artworkUrl ?? title}
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              exit={reducedMotion ? undefined : { opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="w-full h-full flex items-center justify-center"
             >
               {artworkUrl ? (
@@ -149,12 +148,50 @@ export function CircularProgressArtwork({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Disc3 size={56} strokeWidth={1.25} className="text-[var(--accent-secondary)]" />
+                <div className="w-full h-full bg-[var(--bg-secondary)] flex items-center justify-center">
+                  <svg
+                    width="96"
+                    height="96"
+                    viewBox="0 0 96 96"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r="40"
+                      fill="var(--bg-card)"
+                      stroke="var(--border-subtle)"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r="27"
+                      stroke="var(--accent-primary)"
+                      strokeOpacity="0.25"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M18 50C26 36 36 36 48 48C60 60 70 60 78 46"
+                      stroke="var(--accent-primary)"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M18 54C28 62 38 60 48 48C58 36 68 38 78 52"
+                      stroke="var(--accent-teal)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      opacity="0.85"
+                    />
+                    <circle cx="48" cy="48" r="5" fill="var(--bg-elevated)" stroke="var(--accent-warm)" strokeWidth="2.5" />
+                  </svg>
+                </div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* Optional subtle vinyl edge grooves & center spindle */}
           {vinylPresentation && (
             <>
               <div
@@ -162,23 +199,18 @@ export function CircularProgressArtwork({
                 className="absolute inset-0 rounded-full pointer-events-none"
                 style={{
                   boxShadow:
-                    'inset 0 0 0 6px rgba(32, 39, 34, 0.16), inset 0 0 0 12px rgba(255, 255, 255, 0.04)',
+                    'inset 0 0 0 6px rgba(23, 32, 51, 0.14), inset 0 0 0 12px rgba(255, 255, 255, 0.06)',
                 }}
               />
               <div
                 aria-hidden="true"
-                className="absolute w-7 h-7 rounded-full bg-[var(--bg-main)]/85 border border-[var(--border-subtle)] flex items-center justify-center shadow-sm"
+                className="absolute w-7 h-7 rounded-full bg-[var(--bg-elevated)]/90 border border-[var(--border-subtle)] flex items-center justify-center shadow-sm"
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-[var(--dark-contrast)]" />
               </div>
             </>
           )}
         </div>
-      </div>
-
-      <div className="w-[232px] md:w-[250px] flex items-center justify-between -mt-3 text-[12px] text-[var(--text-secondary)] tabular-nums">
-        <span>{formatDuration(currentTime)}</span>
-        <span>{formatDuration(duration)}</span>
       </div>
     </div>
   );

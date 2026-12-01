@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Disc3, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 
@@ -34,7 +34,7 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
 
     const containerRect = container.getBoundingClientRect();
     const centerX = containerRect.left + containerRect.width / 2;
-    const stride = 192;
+    const stride = 172;
 
     let closestIdx = 0;
     let closestDist = Infinity;
@@ -53,12 +53,11 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
 
       const norm = Math.max(-2.2, Math.min(2.2, dist / stride));
       const absNorm = Math.min(1.4, Math.abs(norm));
-      const scale = 1 - absNorm * 0.14;
-      const opacity = Math.max(0.45, 1 - absNorm * 0.28);
-      const rotateY = reducedMotion ? 0 : Math.max(-20, Math.min(20, -norm * 16));
-      const translateZ = reducedMotion ? 0 : -absNorm * 28;
+      const scale = 1 - absNorm * 0.16;
+      const opacity = Math.max(0.55, 1 - absNorm * 0.25);
+      const rotateY = reducedMotion ? 0 : Math.max(-16, Math.min(16, -norm * 12));
 
-      el.style.transform = `perspective(900px) translateZ(${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      el.style.transform = `perspective(900px) rotateY(${rotateY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
       el.style.opacity = opacity.toFixed(3);
       el.style.zIndex = String(20 - Math.round(absNorm * 10));
     });
@@ -108,9 +107,14 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
   if (items.length === 0) return null;
 
   const activeItem = items[Math.min(activeIndex, items.length - 1)];
+  const dotCount = Math.min(items.length, 5);
+  const activeDot =
+    items.length <= 5
+      ? activeIndex
+      : Math.round((activeIndex / Math.max(1, items.length - 1)) * 4);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1.5">
       <div className="relative">
         <div
           ref={containerRef}
@@ -143,10 +147,11 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
           onPointerCancel={() => {
             dragStateRef.current.isDown = false;
           }}
-          className="flex items-center gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory py-3 select-none cursor-grab active:cursor-grabbing touch-pan-x"
+          className="flex items-start gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory py-2 select-none cursor-grab active:cursor-grabbing"
           style={{
-            paddingLeft: 'calc(50% - 90px)',
-            paddingRight: 'calc(50% - 90px)',
+            paddingLeft: 'calc(50% - 80px)',
+            paddingRight: 'calc(50% - 80px)',
+            touchAction: 'pan-x pan-y',
           }}
         >
           {items.map((item, idx) => {
@@ -157,43 +162,85 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
-                className="snap-center shrink-0 w-[180px] transition-[border-color] duration-200 will-change-transform"
+                className="snap-center shrink-0 w-[160px] flex flex-col items-center will-change-transform"
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (dragStateRef.current.moved) {
-                      dragStateRef.current.moved = false;
-                      return;
-                    }
-                    if (isCenter) {
-                      item.onOpen();
-                    } else {
-                      scrollToIndex(idx);
-                    }
-                  }}
-                  aria-label={`${item.title} by ${item.subtitle}`}
-                  className={`w-[180px] h-[180px] rounded-[16px] overflow-hidden border bg-[var(--bg-elevated)] shadow-[var(--shadow-md)] block relative ${isCenter
-                      ? 'border-[var(--accent-primary)]'
-                      : 'border-[var(--border-subtle)]'
+                <div className="relative w-[160px] h-[160px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (dragStateRef.current.moved) {
+                        dragStateRef.current.moved = false;
+                        return;
+                      }
+                      if (isCenter) {
+                        item.onOpen();
+                      } else {
+                        scrollToIndex(idx);
+                      }
+                    }}
+                    aria-label={`${item.title} by ${item.subtitle}`}
+                    className={`w-[160px] h-[160px] rounded-[18px] overflow-hidden border bg-[var(--bg-card)] shadow-[var(--shadow-md)] block relative ${
+                      isCenter
+                        ? 'border-[var(--accent-primary)]/35'
+                        : 'border-[var(--border-subtle)]'
                     }`}
-                >
-                  {item.artworkUrl ? (
-                    <img
-                      src={item.artworkUrl}
-                      alt={item.title}
-                      draggable={false}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[var(--bg-secondary)] flex flex-col items-center justify-center p-4 text-[var(--accent-primary)]">
-                      <Disc3 size={40} strokeWidth={1.35} />
-                      <span className="mt-2 text-[11px] font-medium text-[var(--text-secondary)] line-clamp-2 text-center">
-                        {item.title}
-                      </span>
-                    </div>
+                  >
+                    {item.artworkUrl ? (
+                      <img
+                        src={item.artworkUrl}
+                        alt={item.title}
+                        draggable={false}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[var(--bg-secondary)] flex flex-col items-center justify-center p-4">
+                        <svg
+                          width="52"
+                          height="52"
+                          viewBox="0 0 48 48"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r="18"
+                            fill="var(--bg-card)"
+                            stroke="var(--border-subtle)"
+                            strokeWidth="1.5"
+                          />
+                          <path
+                            d="M11 25C15 19 19 19 24 24C29 29 33 29 37 23"
+                            stroke="var(--accent-primary)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                          <circle cx="24" cy="24" r="3" fill="var(--accent-teal)" />
+                        </svg>
+                      </div>
+                    )}
+                  </button>
+
+                  {isCenter && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        item.onPlay();
+                      }}
+                      aria-label={`Play ${item.title}`}
+                      className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-[#172033]/85 text-white flex items-center justify-center shadow-[var(--shadow-md)] hover:bg-[var(--accent-primary)] active:scale-95 transition-all"
+                    >
+                      <Play size={14} fill="currentColor" className="ml-0.5" />
+                    </button>
                   )}
-                </button>
+                </div>
+
+                {!isCenter && (
+                  <p className="text-[11.5px] font-medium text-[var(--text-secondary)] truncate w-full text-center mt-1.5 px-1">
+                    {item.title}
+                  </p>
+                )}
               </div>
             );
           })}
@@ -207,7 +254,7 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
               onClick={() => scrollToIndex(activeIndex - 1)}
               disabled={activeIndex === 0}
               aria-label="Previous item in coverflow"
-              className="hidden sm:flex absolute left-1 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-[var(--bg-elevated)]/90 border border-[var(--border-subtle)] items-center justify-center text-[var(--text-primary)] shadow-[var(--shadow-sm)] disabled:opacity-30 hover:border-[var(--accent-primary)]"
+              className="hidden sm:flex absolute left-1 top-[78px] z-30 w-8 h-8 rounded-full bg-[var(--bg-elevated)]/95 border border-[var(--border-subtle)] items-center justify-center text-[var(--text-primary)] shadow-[var(--shadow-sm)] disabled:opacity-30 hover:border-[var(--accent-primary)]"
             >
               <ChevronLeft size={16} />
             </button>
@@ -216,7 +263,7 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
               onClick={() => scrollToIndex(activeIndex + 1)}
               disabled={activeIndex === items.length - 1}
               aria-label="Next item in coverflow"
-              className="hidden sm:flex absolute right-1 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-[var(--bg-elevated)]/90 border border-[var(--border-subtle)] items-center justify-center text-[var(--text-primary)] shadow-[var(--shadow-sm)] disabled:opacity-30 hover:border-[var(--accent-primary)]"
+              className="hidden sm:flex absolute right-1 top-[78px] z-30 w-8 h-8 rounded-full bg-[var(--bg-elevated)]/95 border border-[var(--border-subtle)] items-center justify-center text-[var(--text-primary)] shadow-[var(--shadow-sm)] disabled:opacity-30 hover:border-[var(--accent-primary)]"
             >
               <ChevronRight size={16} />
             </button>
@@ -224,33 +271,34 @@ export function CoverflowCarousel({ items }: CoverflowCarouselProps) {
         )}
       </div>
 
-      {/* Active Centered Item Summary & Action */}
+      {/* Centered Active Title, Meta & Dot Indicators (Matching Reference Image 2) */}
       {activeItem && (
-        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
-          <button
-            type="button"
-            onClick={activeItem.onOpen}
-            className="min-w-0 flex-1 text-left"
-          >
-            <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate">
+        <div className="text-center space-y-1">
+          <button type="button" onClick={activeItem.onOpen} className="max-w-full">
+            <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate px-4">
               {activeItem.title}
             </p>
-            <p className="text-[12px] text-[var(--text-secondary)] truncate">
+            <p className="text-[11.5px] text-[var(--text-secondary)] truncate px-4">
               {activeItem.subtitle} • {activeItem.meta}
             </p>
           </button>
-          <button
-            type="button"
-            onClick={activeItem.onPlay}
-            aria-label={`Play ${activeItem.title}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] text-[12px] font-semibold shrink-0 active:scale-[0.97] transition-transform"
-          >
-            <Play size={14} fill="currentColor" />
-            <span>Play</span>
-          </button>
+
+          {items.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 pt-1" aria-hidden="true">
+              {Array.from({ length: dotCount }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 rounded-full transition-all duration-200 ${
+                    i === activeDot
+                      ? 'w-3.5 bg-[var(--accent-primary)]'
+                      : 'w-1.5 bg-[var(--border-subtle)]'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
-

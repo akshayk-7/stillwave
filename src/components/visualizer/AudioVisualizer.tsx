@@ -16,90 +16,83 @@ interface WaveRibbonConfig {
   phaseOffset: number;
   lineWidth: number;
   alpha: number;
-  colorType: 'primary' | 'secondary' | 'waveform' | 'warm';
+  colorKey: 'blue' | 'teal' | 'warm';
   band: 'bass' | 'mid' | 'high';
 }
 
 const RIBBONS: WaveRibbonConfig[] = [
   {
     amplitudeScale: 1.0,
-    frequency: 1.85,
-    speed: 0.016,
+    frequency: 1.75,
+    speed: 0.017,
     phaseOffset: 0,
     lineWidth: 2.0,
-    alpha: 0.72,
-    colorType: 'primary',
+    alpha: 0.85,
+    colorKey: 'blue',
     band: 'bass',
   },
   {
-    amplitudeScale: 0.82,
-    frequency: 2.4,
-    speed: -0.012,
-    phaseOffset: 1.3,
-    lineWidth: 1.6,
-    alpha: 0.58,
-    colorType: 'waveform',
+    amplitudeScale: 0.88,
+    frequency: 2.25,
+    speed: -0.013,
+    phaseOffset: 1.15,
+    lineWidth: 1.7,
+    alpha: 0.78,
+    colorKey: 'teal',
     band: 'mid',
   },
   {
-    amplitudeScale: 0.65,
-    frequency: 3.1,
+    amplitudeScale: 0.74,
+    frequency: 2.75,
     speed: 0.02,
-    phaseOffset: 2.5,
-    lineWidth: 1.25,
-    alpha: 0.45,
-    colorType: 'secondary',
+    phaseOffset: 2.35,
+    lineWidth: 1.5,
+    alpha: 0.72,
+    colorKey: 'warm',
     band: 'mid',
   },
   {
-    amplitudeScale: 0.5,
-    frequency: 3.85,
-    speed: -0.018,
-    phaseOffset: 3.9,
-    lineWidth: 1.1,
-    alpha: 0.34,
-    colorType: 'waveform',
+    amplitudeScale: 0.62,
+    frequency: 3.3,
+    speed: -0.016,
+    phaseOffset: 3.45,
+    lineWidth: 1.15,
+    alpha: 0.5,
+    colorKey: 'blue',
     band: 'high',
   },
   {
-    amplitudeScale: 0.42,
-    frequency: 1.35,
-    speed: 0.01,
-    phaseOffset: 5.1,
-    lineWidth: 1.15,
-    alpha: 0.28,
-    colorType: 'warm',
+    amplitudeScale: 0.52,
+    frequency: 1.45,
+    speed: 0.011,
+    phaseOffset: 4.65,
+    lineWidth: 1.1,
+    alpha: 0.45,
+    colorKey: 'teal',
     band: 'bass',
+  },
+  {
+    amplitudeScale: 0.44,
+    frequency: 3.9,
+    speed: -0.021,
+    phaseOffset: 5.5,
+    lineWidth: 1.0,
+    alpha: 0.4,
+    colorKey: 'warm',
+    band: 'high',
   },
 ];
 
-interface Particle {
-  xRatio: number;
-  phase: number;
-  speed: number;
-  radius: number;
-  ySpread: number;
-}
-
-const PARTICLES: Particle[] = Array.from({ length: 14 }, (_, i) => ({
-  xRatio: (i + 0.5) / 14,
-  phase: i * 0.9,
-  speed: 0.008 + (i % 4) * 0.003,
-  radius: i % 3 === 0 ? 1.8 : 1.2,
-  ySpread: ((i % 5) - 2) * 5,
-}));
-
 export function AudioVisualizer({
   isPlaying,
-  height = 128,
+  height = 76,
   className = '',
 }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reducedMotion = useReducedMotionPref();
   const visualizerEnabled = useSettingsStore((s) => s.visualizerEnabled);
-  const theme = useSettingsStore((s) => s.theme);
+  const resolvedTheme = useSettingsStore((s) => s.resolvedTheme);
 
-  // Persistent phase & smoothed energy across track transitions/pause
   const phaseRef = useRef(0);
   const energyRef = useRef({ bass: 0.05, mid: 0.04, high: 0.03 });
 
@@ -125,19 +118,18 @@ export function AudioVisualizer({
     const ro = new ResizeObserver(resizeCanvas);
     ro.observe(canvas);
 
+    // Three complementary colours: Primary Blue, Secondary Teal, Warm Orange
     const palette =
-      theme === 'dark'
+      resolvedTheme === 'dark'
         ? {
-            primary: '109, 148, 145',
-            secondary: '140, 168, 165',
-            waveform: '136, 168, 165',
-            warm: '196, 150, 100',
+            blue: '120, 169, 255', // #78A9FF
+            teal: '87, 189, 181',  // #57BDB5
+            warm: '233, 161, 111', // #E9A16F
           }
         : {
-            primary: '88, 122, 120',
-            secondary: '140, 168, 165',
-            waveform: '156, 184, 182',
-            warm: '184, 139, 91',
+            blue: '52, 120, 246',  // #3478F6
+            teal: '37, 166, 161',  // #25A6A1
+            warm: '241, 154, 98',  // #F19A62
           };
 
     const binCount = Math.max(audioEngine.getFrequencyBinCount(), 64);
@@ -155,15 +147,14 @@ export function AudioVisualizer({
       for (const ribbon of RIBBONS) {
         const bandEnergy =
           ribbon.band === 'bass' ? bass : ribbon.band === 'mid' ? mid : high;
-        const maxAmp = (h * 0.36) * ribbon.amplitudeScale * (0.14 + bandEnergy * 1.15);
-        const rgb = palette[ribbon.colorType];
+        const maxAmp = (h * 0.42) * ribbon.amplitudeScale * (0.16 + bandEnergy * 1.15);
+        const rgb = palette[ribbon.colorKey];
 
         ctx.beginPath();
-        const steps = 48;
+        const steps = 56;
         for (let i = 0; i <= steps; i++) {
           const xNorm = i / steps;
           const x = xNorm * w;
-          // Soft envelope tapers waves cleanly at screen edges
           const edgeEnvelope = Math.sin(xNorm * Math.PI);
           const timeSample = tdAvailable
             ? (timeData[Math.floor(xNorm * (timeData.length - 1))] - 128) / 128
@@ -173,12 +164,12 @@ export function AudioVisualizer({
             xNorm * Math.PI * 2 * ribbon.frequency + t * ribbon.speed * 60 + ribbon.phaseOffset
           );
           const waveB = Math.cos(
-            xNorm * Math.PI * 2 * (ribbon.frequency * 0.55) - t * ribbon.speed * 35
+            xNorm * Math.PI * 2 * (ribbon.frequency * 0.6) - t * ribbon.speed * 36
           );
           const y =
             midY +
             edgeEnvelope *
-              (waveA * maxAmp * 0.72 + waveB * maxAmp * 0.28 + timeSample * maxAmp * 0.35);
+              (waveA * maxAmp * 0.72 + waveB * maxAmp * 0.28 + timeSample * maxAmp * 0.32);
 
           if (i === 0) {
             ctx.moveTo(x, y);
@@ -187,32 +178,18 @@ export function AudioVisualizer({
           }
         }
 
-        ctx.strokeStyle = `rgba(${rgb}, ${ribbon.alpha})`;
+        // Subtle horizontal fade at far edges
+        const grad = ctx.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, `rgba(${rgb}, 0.08)`);
+        grad.addColorStop(0.18, `rgba(${rgb}, ${ribbon.alpha})`);
+        grad.addColorStop(0.82, `rgba(${rgb}, ${ribbon.alpha})`);
+        grad.addColorStop(1, `rgba(${rgb}, 0.08)`);
+
+        ctx.strokeStyle = grad;
         ctx.lineWidth = ribbon.lineWidth;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.stroke();
-      }
-
-      // Subtle floating mist particles along the waves
-      if (!reducedMotion) {
-        for (const p of PARTICLES) {
-          const xNorm = (p.xRatio + t * p.speed) % 1;
-          const x = xNorm * w;
-          const env = Math.sin(xNorm * Math.PI);
-          const y =
-            midY +
-            env *
-              (Math.sin(xNorm * Math.PI * 3.5 + p.phase + t * 0.6) *
-                (h * 0.22) *
-                (0.2 + high * 1.1) +
-                p.ySpread * (0.4 + mid));
-          const alpha = env * (0.2 + high * 0.45);
-          ctx.fillStyle = `rgba(${palette.primary}, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(x, y, p.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
     };
 
@@ -254,16 +231,15 @@ export function AudioVisualizer({
         const hasFreq = audioEngine.getFrequencyData(freqData);
         tdAvailable = audioEngine.getTimeDomainData(timeData);
 
-        const targetBass = hasFreq ? avgRange(freqData, 0, 8) : 0.12;
-        const targetMid = hasFreq ? avgRange(freqData, 8, 28) : 0.09;
-        const targetHigh = hasFreq ? avgRange(freqData, 28, 56) : 0.06;
+        const targetBass = hasFreq ? avgRange(freqData, 0, 8) : 0.14;
+        const targetMid = hasFreq ? avgRange(freqData, 8, 28) : 0.1;
+        const targetHigh = hasFreq ? avgRange(freqData, 28, 56) : 0.07;
 
-        energyRef.current.bass = energyRef.current.bass * 0.82 + targetBass * 0.18;
-        energyRef.current.mid = energyRef.current.mid * 0.84 + targetMid * 0.16;
-        energyRef.current.high = energyRef.current.high * 0.85 + targetHigh * 0.15;
-        phaseRef.current += 0.032 + energyRef.current.bass * 0.03;
+        energyRef.current.bass = energyRef.current.bass * 0.8 + targetBass * 0.2;
+        energyRef.current.mid = energyRef.current.mid * 0.82 + targetMid * 0.18;
+        energyRef.current.high = energyRef.current.high * 0.84 + targetHigh * 0.16;
+        phaseRef.current += 0.032 + energyRef.current.bass * 0.028;
       } else {
-        // Settle smoothly to a calm resting wave, then stop the loop
         energyRef.current.bass *= 0.9;
         energyRef.current.mid *= 0.9;
         energyRef.current.high *= 0.9;
@@ -293,7 +269,7 @@ export function AudioVisualizer({
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [isPlaying, visualizerEnabled, reducedMotion, theme, height]);
+  }, [isPlaying, visualizerEnabled, reducedMotion, resolvedTheme, height]);
 
   if (!visualizerEnabled) return null;
 

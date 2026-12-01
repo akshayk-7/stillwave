@@ -82,14 +82,15 @@ export function AllSongsScreen({
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-3 pt-1">
         <div>
-          <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">Songs</h1>
-          <p className="text-[12px] text-[var(--text-secondary)]">
+          <h1 className="text-[24px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+            Songs
+          </h1>
+          <p className="text-[12.5px] text-[var(--text-secondary)]">
             {pluralize(filteredAndSorted.length, 'track')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Standard List / Curved View Toggle */}
           {tracks.length > 0 && (
             <div
               role="group"
@@ -101,28 +102,26 @@ export function AllSongsScreen({
                 onClick={() => void updateSettings({ songsViewMode: 'list' })}
                 aria-pressed={songsViewMode === 'list'}
                 title="Standard List"
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors ${
                   songsViewMode === 'list'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+                    ? 'bg-[var(--bg-card)] text-[var(--accent-primary)] shadow-[var(--shadow-sm)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <List size={14} />
-                <span className="hidden xs:inline">List</span>
               </button>
               <button
                 type="button"
                 onClick={() => void updateSettings({ songsViewMode: 'curved' })}
                 aria-pressed={songsViewMode === 'curved'}
                 title="Curved Carousel View"
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors ${
                   songsViewMode === 'curved'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+                    ? 'bg-[var(--bg-card)] text-[var(--accent-primary)] shadow-[var(--shadow-sm)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <CircleDot size={14} />
-                <span className="hidden xs:inline">Curved</span>
               </button>
             </div>
           )}
@@ -130,7 +129,7 @@ export function AllSongsScreen({
           <button
             type="button"
             onClick={onImportClick}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shadow-[var(--shadow-sm)]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[13px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shadow-[var(--shadow-sm)]"
           >
             <FolderPlus size={15} className="text-[var(--accent-primary)]" />
             <span>Import</span>
@@ -176,9 +175,9 @@ export function AllSongsScreen({
                 type="button"
                 onClick={() => setFavoritesOnly((v) => !v)}
                 aria-pressed={favoritesOnly}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-medium border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12px] font-semibold border transition-colors ${
                   favoritesOnly
-                    ? 'bg-[var(--accent-primary-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
                     : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -197,7 +196,7 @@ export function AllSongsScreen({
                 type="button"
                 onClick={handleShuffleAll}
                 disabled={filteredAndSorted.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-medium bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12px] font-semibold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40 transition-colors"
               >
                 <Shuffle size={13} className="text-[var(--accent-primary)]" />
                 <span>Shuffle</span>
@@ -209,7 +208,7 @@ export function AllSongsScreen({
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value as SortField)}
                 aria-label="Sort songs by"
-                className="px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[12px] text-[var(--text-primary)]"
+                className="px-2.5 py-1.5 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[12px] font-medium text-[var(--text-primary)]"
               >
                 <option value="addedAt">Recently Added</option>
                 <option value="title">Title</option>
@@ -220,16 +219,16 @@ export function AllSongsScreen({
                 type="button"
                 onClick={() => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
                 aria-label={`Sort order: ${sortOrder}`}
-                className="p-1.5 rounded-[8px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="p-2 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <ArrowUpDown size={14} />
               </button>
             </div>
           </div>
 
-          {/* Track View: Curved Carousel or Standard List */}
+          {/* Track View: Standard List (Default, Ref 2) or Curved Carousel */}
           {filteredAndSorted.length === 0 ? (
-            <div className="py-12 text-center rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+            <div className="py-12 text-center rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)]">
               <p className="text-[14px] text-[var(--text-secondary)]">
                 No matching tracks found.
               </p>
@@ -249,7 +248,7 @@ export function AllSongsScreen({
               onToggleFavorite={(track) => void toggleFavorite(track.id)}
             />
           ) : (
-            <div className="space-y-1">
+            <div className="rounded-[16px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] divide-y divide-[var(--border-subtle)] overflow-hidden">
               {filteredAndSorted.map((track) => (
                 <TrackRow
                   key={track.id}

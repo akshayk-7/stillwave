@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ScreenRoute, Track } from '../types/music';
 import { useLibraryStore } from '../store/libraryStore';
@@ -28,6 +28,7 @@ export function App() {
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useReducedMotionPref();
 
   const hydrateSettings = useSettingsStore((s) => s.hydrate);
@@ -87,23 +88,26 @@ export function App() {
     setSongsFavoritesPreset(false);
     setSongsAutoFocusSearch(false);
     setRoute(nextRoute);
+    scrollContainerRef.current?.scrollTo({ top: 0 });
   };
 
   const openSearch = () => {
     setSongsFavoritesPreset(false);
     setSongsAutoFocusSearch(true);
     setRoute({ tab: 'songs' });
+    scrollContainerRef.current?.scrollTo({ top: 0 });
   };
 
   const openFavorites = () => {
     setSongsFavoritesPreset(true);
     setSongsAutoFocusSearch(false);
     setRoute({ tab: 'songs' });
+    scrollContainerRef.current?.scrollTo({ top: 0 });
   };
 
   const bottomPaddingClass = currentTrackId
-    ? 'pb-[calc(var(--bottom-nav-height)+var(--mini-player-height)+var(--safe-bottom)+42px)]'
-    : 'pb-[calc(var(--bottom-nav-height)+var(--safe-bottom)+32px)]';
+    ? 'pb-[calc(var(--bottom-nav-height)+var(--mini-player-height)+var(--safe-bottom)+56px)]'
+    : 'pb-[calc(var(--bottom-nav-height)+var(--safe-bottom)+40px)]';
 
   const routeKey =
     route.tab +
@@ -113,7 +117,7 @@ export function App() {
 
   return (
     <div
-      className="min-h-[100dvh] bg-[var(--bg-main)] text-[var(--text-primary)] relative"
+      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--bg-main)] text-[var(--text-primary)] relative"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDraggingFiles(true);
@@ -156,67 +160,70 @@ export function App() {
       <ImportProgressBanner />
       <PwaUpdatePrompt />
 
-      <main
-        className={`max-w-3xl mx-auto px-4 pt-[calc(var(--safe-top)+14px)] ${bottomPaddingClass}`}
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
       >
-        <AnimatePresence mode="wait">
+        <main
+          className={`max-w-3xl w-full mx-auto px-4 pt-[calc(var(--safe-top)+14px)] ${bottomPaddingClass}`}
+        >
           <motion.div
             key={routeKey}
-            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
           >
-            {route.tab === 'home' && (
-              <HomeScreen
-                onImportClick={triggerImportPicker}
-                onNavigate={navigate}
-                onOpenSearch={openSearch}
-                onOpenFavorites={openFavorites}
-                onSelectTrackMenu={setSelectedTrackMenu}
-              />
-            )}
+              {route.tab === 'home' && (
+                <HomeScreen
+                  onImportClick={triggerImportPicker}
+                  onNavigate={navigate}
+                  onOpenSearch={openSearch}
+                  onOpenFavorites={openFavorites}
+                  onSelectTrackMenu={setSelectedTrackMenu}
+                />
+              )}
 
-            {route.tab === 'songs' && (
-              <AllSongsScreen
-                key={`songs-${songsFavoritesPreset}-${songsAutoFocusSearch}`}
-                onImportClick={triggerImportPicker}
-                onSelectTrackMenu={setSelectedTrackMenu}
-                initialFavoritesOnly={songsFavoritesPreset}
-                autoFocusSearch={songsAutoFocusSearch}
-              />
-            )}
+              {route.tab === 'songs' && (
+                <AllSongsScreen
+                  key={`songs-${songsFavoritesPreset}-${songsAutoFocusSearch}`}
+                  onImportClick={triggerImportPicker}
+                  onSelectTrackMenu={setSelectedTrackMenu}
+                  initialFavoritesOnly={songsFavoritesPreset}
+                  autoFocusSearch={songsAutoFocusSearch}
+                />
+              )}
 
-            {route.tab === 'playlists' && (
-              <PlaylistsScreen
-                selectedPlaylistId={route.playlistId}
-                onNavigate={navigate}
-                onSelectTrackMenu={setSelectedTrackMenu}
-              />
-            )}
+              {route.tab === 'playlists' && (
+                <PlaylistsScreen
+                  selectedPlaylistId={route.playlistId}
+                  onNavigate={navigate}
+                  onSelectTrackMenu={setSelectedTrackMenu}
+                />
+              )}
 
-            {route.tab === 'albums' && (
-              <AlbumsScreen
-                selectedAlbumKey={route.albumKey}
-                onNavigate={navigate}
-                onSelectTrackMenu={setSelectedTrackMenu}
-              />
-            )}
+              {route.tab === 'albums' && (
+                <AlbumsScreen
+                  selectedAlbumKey={route.albumKey}
+                  onNavigate={navigate}
+                  onSelectTrackMenu={setSelectedTrackMenu}
+                />
+              )}
 
-            {route.tab === 'artists' && (
-              <ArtistsScreen
-                selectedArtistName={route.artistName}
-                onNavigate={navigate}
-                onSelectTrackMenu={setSelectedTrackMenu}
-              />
-            )}
+              {route.tab === 'artists' && (
+                <ArtistsScreen
+                  selectedArtistName={route.artistName}
+                  onNavigate={navigate}
+                  onSelectTrackMenu={setSelectedTrackMenu}
+                />
+              )}
 
-            {route.tab === 'settings' && (
-              <SettingsScreen onImportClick={triggerImportPicker} />
-            )}
+              {route.tab === 'settings' && (
+                <SettingsScreen onImportClick={triggerImportPicker} />
+              )}
           </motion.div>
-        </AnimatePresence>
-      </main>
+        </main>
+      </div>
 
       <MiniPlayer />
       <BottomNav activeTab={route.tab} onNavigate={navigate} />

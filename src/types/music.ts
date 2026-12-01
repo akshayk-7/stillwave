@@ -2,7 +2,8 @@ export type RepeatMode = 'off' | 'all' | 'one';
 
 export type SortField = 'title' | 'artist' | 'album' | 'addedAt';
 export type SortOrder = 'asc' | 'desc';
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type ResolvedTheme = 'light' | 'dark';
 export type SongsViewMode = 'list' | 'curved';
 
 export type ScreenRoute =
@@ -65,6 +66,8 @@ export interface PlaybackStateRecord {
 export interface AppSettings {
   id: 'singleton';
   theme: ThemeMode;
+  themeDefaultMigrated?: boolean;
+  cloudStudioMigrated?: boolean;
   reducedMotion: boolean;
   dynamicBackground: boolean;
   visualizerEnabled: boolean;

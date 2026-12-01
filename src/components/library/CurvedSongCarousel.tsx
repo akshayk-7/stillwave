@@ -178,10 +178,14 @@ export function CurvedSongCarousel({
                         iconSize={16}
                       />
                       {isActiveTrack && (
-                        <div className="absolute inset-0 rounded-[8px] bg-black/40 flex items-center justify-center">
+                        <div className="absolute inset-0 rounded-[8px] bg-[#03195B]/75 flex items-center justify-center">
                           <Volume2
                             size={15}
-                            className={isPlaying ? 'text-[#FBFCF9]' : 'text-[#DCE2DB]'}
+                            className={
+                              isPlaying
+                                ? 'text-[var(--accent-ice)]'
+                                : 'text-[var(--text-secondary)]'
+                            }
                           />
                         </div>
                       )}
@@ -189,10 +193,11 @@ export function CurvedSongCarousel({
 
                     <div className="min-w-0 flex-1">
                       <p
-                        className={`text-[14px] font-semibold truncate ${isActiveTrack
-                            ? 'text-[var(--accent-primary)]'
+                        className={`text-[14px] font-semibold truncate ${
+                          isActiveTrack
+                            ? 'text-[var(--accent-secondary)]'
                             : 'text-[var(--text-primary)]'
-                          }`}
+                        }`}
                       >
                         {track.title}
                       </p>

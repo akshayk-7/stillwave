@@ -1,4 +1,4 @@
-const FALLBACK_RGB = '88, 122, 120';
+const FALLBACK_RGB = '52, 120, 246';
 
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   const rn = r / 255;
@@ -62,31 +62,27 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 }
 
 /**
- * Returns an RGB triplet string ("r, g, b") restrained into our editorial palette:
- * - Shifts purple/violet/magenta hues (245deg - 335deg) toward warm amber or muted teal.
- * - Keeps saturation gentle so it never turns neon.
+ * Constrains extracted artwork tints to soft Cloud Studio blue/teal/warm-neutral ranges
+ * without neon or purple saturation spikes.
  */
 export function restrainRgbForTint(r: number, g: number, b: number): string {
   let [h, s, l] = rgbToHsl(r, g, b);
 
   if (h >= 245 && h <= 335) {
-    h = 176; // Shift to muted teal
+    h = 216;
   }
 
-  const clampedS = Math.min(30, Math.max(12, s * 0.48));
-  const clampedL = Math.min(54, Math.max(36, l * 0.75));
+  const clampedS = Math.min(42, Math.max(18, s * 0.5));
+  const clampedL = Math.min(58, Math.max(36, l * 0.72));
   const [rr, gg, bb] = hslToRgb(h, clampedS, clampedL);
   return `${rr}, ${gg}, ${bb}`;
 }
 
-/**
- * Normalizes legacy stored "rgba(...)" or "r, g, b" strings into theme-aware rgba().
- */
 export function formatTintForTheme(
   storedColor: string | null | undefined,
   theme: 'light' | 'dark'
 ): string {
-  const alpha = theme === 'light' ? 0.14 : 0.2;
+  const alpha = theme === 'light' ? 0.1 : 0.18;
   if (!storedColor) return `rgba(${FALLBACK_RGB}, ${alpha})`;
 
   const match = storedColor.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);

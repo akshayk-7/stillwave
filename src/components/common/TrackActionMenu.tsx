@@ -1,5 +1,5 @@
-import { Heart, ListMusic, ListPlus, Play, Plus, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { Heart, ImagePlus, ListMusic, ListPlus, Play, Plus, Trash2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { Track } from '../../types/music';
 import { useLibraryStore } from '../../store/libraryStore';
 import { usePlayerStore } from '../../store/playerStore';
@@ -16,6 +16,7 @@ export function TrackActionMenu({ track, onClose }: TrackActionMenuProps) {
   const deleteTrack = useLibraryStore((s) => s.deleteTrack);
   const addTrackToPlaylist = useLibraryStore((s) => s.addTrackToPlaylist);
   const createPlaylist = useLibraryStore((s) => s.createPlaylist);
+  const setTrackArtwork = useLibraryStore((s) => s.setTrackArtwork);
 
   const playTrack = usePlayerStore((s) => s.playTrack);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
@@ -23,8 +24,17 @@ export function TrackActionMenu({ track, onClose }: TrackActionMenuProps) {
 
   const [showPlaylists, setShowPlaylists] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
+  const artInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!track) return null;
+
+  const handleArtworkSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await setTrackArtwork(track.id, file);
+    e.target.value = '';
+    onClose();
+  };
 
   const handleDelete = async () => {
     removeDeletedTrack(track.id);
@@ -127,6 +137,22 @@ export function TrackActionMenu({ track, onClose }: TrackActionMenuProps) {
               <ListMusic size={17} className="text-[var(--text-secondary)]" />
               <span>Add to Playlist</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => artInputRef.current?.click()}
+              className="w-full flex items-center gap-3 px-3 py-3 rounded-[10px] text-[14px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+            >
+              <ImagePlus size={17} className="text-[var(--text-secondary)]" />
+              <span>Change Artwork</span>
+            </button>
+            <input
+              ref={artInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleArtworkSelect(e)}
+              className="hidden"
+            />
 
             <div className="my-1 border-t border-[var(--border-subtle)]" />
 
