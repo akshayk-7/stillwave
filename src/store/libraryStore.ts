@@ -1,17 +1,27 @@
 import { create } from 'zustand';
-import type { ImportProgress, Playlist, Track } from '../types/music';
+import type {
+  AlbumArtworkRecord,
+  ArtworkRecord,
+  ImportProgress,
+  Playlist,
+  Track,
+} from '../types/music';
 import { db } from '../services/database/db';
 import { extractAudioMetadata } from '../services/metadata/metadataService';
-import { extractDominantColorFromBlob } from '../utils/colorMath';
+import {
+  extractAmbientPaletteFromBlob,
+  getCachedPalette,
+  setCachedPalette,
+} from '../utils/colorMath';
 import { isSupportedAudioFile } from '../utils/fileValidation';
 import { requestPersistentStorage } from '../services/storage/storageService';
 
 const artworkObjectUrls = new Map<string, string>();
 
-function revokeArtworkUrl(artworkId: string | null): void {
+function revokeArtworkUrl(artworkId: string | null | undefined, expectedUrl?: string): void {
   if (!artworkId) return;
   const existing = artworkObjectUrls.get(artworkId);
-  if (existing) {
+  if (existing && (!expectedUrl || existing === expectedUrl)) {
     URL.revokeObjectURL(existing);
     artworkObjectUrls.delete(artworkId);
   }
@@ -24,16 +34,119 @@ export function revokeAllArtworkUrls(): void {
   artworkObjectUrls.clear();
 }
 
+function getAlbumKey(album: string, artist: string): string | null {
+  if (!album || album === 'Unknown Album') return null;
+  return `${album.toLowerCase()}::${(artist || 'Unknown Artist').toLowerCase()}`;
+}
+
+function resolveTracksWithPriority(
+  rawTracks: Track[],
+  artworkMap: Map<string, ArtworkRecord>,
+  albumArtworks: Map<string, AlbumArtworkRecord>
+): Track[] {
+  // Build embedded album lookup from tracks that have embedded artwork
+  const embeddedAlbumMap = new Map<string, { artworkId: string; dominantColor: string | null }>();
+  for (const t of rawTracks) {
+    const embeddedId = t.embeddedArtworkId !== undefined ? t.embeddedArtworkId : t.artworkId;
+    const key = getAlbumKey(t.album, t.artist);
+    if (key && embeddedId && !embeddedAlbumMap.has(key)) {
+      embeddedAlbumMap.set(key, { artworkId: embeddedId, dominantColor: t.dominantColor });
+    }
+  }
+
+  return rawTracks.map((t) => {
+    const albumKey = getAlbumKey(t.album, t.artist);
+    const manualTrackId = t.manualArtworkId ?? null;
+    const manualAlbum = albumKey ? albumArtworks.get(albumKey) : undefined;
+    const embeddedTrackId = t.embeddedArtworkId !== undefined ? t.embeddedArtworkId : t.artworkId;
+    const embeddedAlbum = albumKey ? embeddedAlbumMap.get(albumKey) : undefined;
+
+    let resolvedArtId: string | null = null;
+    let artworkSource: Track['artworkSource'] = 'placeholder';
+
+    if (manualTrackId && artworkMap.has(manualTrackId)) {
+      resolvedArtId = manualTrackId;
+      artworkSource = 'manual-track';
+    } else if (manualAlbum && artworkMap.has(manualAlbum.artworkId)) {
+      resolvedArtId = manualAlbum.artworkId;
+      artworkSource = 'manual-album';
+    } else if (embeddedTrackId && artworkMap.has(embeddedTrackId)) {
+      resolvedArtId = embeddedTrackId;
+      artworkSource = 'embedded-track';
+    } else if (embeddedAlbum && artworkMap.has(embeddedAlbum.artworkId)) {
+      resolvedArtId = embeddedAlbum.artworkId;
+      artworkSource = 'embedded-album';
+    }
+
+    const artRecord = resolvedArtId ? artworkMap.get(resolvedArtId) : undefined;
+    const palette =
+      artRecord?.palette ??
+      (resolvedArtId ? getCachedPalette(resolvedArtId) : null) ??
+      t.ambientPalette ??
+      null;
+
+    if (resolvedArtId && palette) {
+      setCachedPalette(resolvedArtId, palette);
+    }
+
+    return {
+      ...t,
+      embeddedArtworkId: embeddedTrackId,
+      artworkId: resolvedArtId,
+      artworkSource,
+      artworkUrl: resolvedArtId ? artworkObjectUrls.get(resolvedArtId) : undefined,
+      dominantColor: artRecord?.dominantColor ?? t.dominantColor,
+      ambientPalette: palette,
+    };
+  });
+}
+
+async function cleanupOrphanArtworks(): Promise<void> {
+  const [tracks, albumArts, artworks] = await Promise.all([
+    db.tracks.toArray(),
+    db.albumArtworks.toArray(),
+    db.artworks.toArray(),
+  ]);
+
+  const usedIds = new Set<string>();
+  for (const t of tracks) {
+    if (t.artworkId) usedIds.add(t.artworkId);
+    if (t.manualArtworkId) usedIds.add(t.manualArtworkId);
+    if (t.embeddedArtworkId) usedIds.add(t.embeddedArtworkId);
+  }
+  for (const a of albumArts) {
+    usedIds.add(a.artworkId);
+  }
+
+  const orphans = artworks.filter((a) => !usedIds.has(a.id));
+  for (const orphan of orphans) {
+    await db.artworks.delete(orphan.id);
+    const obsoleteUrl = artworkObjectUrls.get(orphan.id);
+    if (obsoleteUrl) {
+      // Delay revocation slightly so exit crossfades (300-550ms) finish before revoking
+      setTimeout(() => revokeArtworkUrl(orphan.id, obsoleteUrl), 1500);
+    }
+  }
+}
+
 interface LibraryState {
   tracks: Track[];
   playlists: Playlist[];
   isHydrated: boolean;
   isImporting: boolean;
   importProgress: ImportProgress | null;
+  pendingArtworkFile: { track: Track; file?: File } | null;
   hydrate: () => Promise<void>;
   importFiles: (files: FileList | File[]) => Promise<ImportProgress>;
   dismissImportProgress: () => void;
-  setTrackArtwork: (trackId: string, imageBlob: Blob) => Promise<void>;
+  openArtworkCropper: (track: Track, file?: File) => void;
+  closeArtworkCropper: () => void;
+  assignManualArtwork: (
+    trackId: string,
+    croppedBlob: Blob,
+    scope: 'track' | 'album'
+  ) => Promise<void>;
+  restoreOriginalArtwork: (trackId: string) => Promise<void>;
   deleteTrack: (trackId: string) => Promise<void>;
   toggleFavorite: (trackId: string) => Promise<void>;
   recordPlay: (trackId: string) => Promise<void>;
@@ -51,51 +164,43 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   isHydrated: false,
   isImporting: false,
   importProgress: null,
+  pendingArtworkFile: null,
 
   hydrate: async () => {
     try {
-      const [rawTracks, playlists, artworks] = await Promise.all([
+      const [rawTracks, playlists, artworks, albumArtList] = await Promise.all([
         db.tracks.toArray(),
         db.playlists.orderBy('createdAt').reverse().toArray(),
         db.artworks.toArray(),
+        db.albumArtworks.toArray(),
       ]);
 
+      const artworkMap = new Map<string, ArtworkRecord>();
       for (const art of artworks) {
         if (!artworkObjectUrls.has(art.id)) {
           artworkObjectUrls.set(art.id, URL.createObjectURL(art.blob));
         }
+        // Populate palette once for legacy artworks lacking cached multi-color palette
+        if (!art.palette) {
+          const { dominantColor, palette } = await extractAmbientPaletteFromBlob(
+            art.blob,
+            art.id
+          );
+          art.palette = palette;
+          art.dominantColor = art.dominantColor ?? dominantColor;
+          db.artworks.update(art.id, { palette, dominantColor: art.dominantColor }).catch(() => {});
+        } else {
+          setCachedPalette(art.id, art.palette);
+        }
+        artworkMap.set(art.id, art);
       }
 
-      // Share album artwork across tracks of the same named album if one lacks artwork
-      const albumArtMap = new Map<string, { artworkId: string; dominantColor: string | null }>();
-      for (const t of rawTracks) {
-        if (t.artworkId && t.album && t.album !== 'Unknown Album') {
-          const key = `${t.album.toLowerCase()}::${t.artist.toLowerCase()}`;
-          if (!albumArtMap.has(key)) {
-            albumArtMap.set(key, { artworkId: t.artworkId, dominantColor: t.dominantColor });
-          }
-        }
-      }
+      const albumMap = new Map<string, AlbumArtworkRecord>(
+        albumArtList.map((a) => [a.key, a])
+      );
 
-      const tracks: Track[] = rawTracks.map((t) => {
-        let effectiveArtId = t.artworkId;
-        let effectiveColor = t.dominantColor;
-        if (!effectiveArtId && t.album && t.album !== 'Unknown Album') {
-          const shared = albumArtMap.get(`${t.album.toLowerCase()}::${t.artist.toLowerCase()}`);
-          if (shared) {
-            effectiveArtId = shared.artworkId;
-            effectiveColor = effectiveColor ?? shared.dominantColor;
-          }
-        }
-        return {
-          ...t,
-          artworkId: effectiveArtId,
-          dominantColor: effectiveColor,
-          artworkUrl: effectiveArtId ? artworkObjectUrls.get(effectiveArtId) : undefined,
-        };
-      });
-
-      set({ tracks, playlists, isHydrated: true });
+      const resolved = resolveTracksWithPriority(rawTracks, artworkMap, albumMap);
+      set({ tracks: resolved, playlists, isHydrated: true });
     } catch {
       set({ isHydrated: true });
     }
@@ -118,17 +223,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
     const existingTracks = get().tracks;
     const existingKeys = new Set(existingTracks.map((t) => `${t.fileName}::${t.fileSize}`));
-    const albumArtworkLookup = new Map<string, { artworkId: string; dominantColor: string | null }>();
-    for (const t of existingTracks) {
-      if (t.artworkId && t.album && t.album !== 'Unknown Album') {
-        albumArtworkLookup.set(`${t.album.toLowerCase()}::${t.artist.toLowerCase()}`, {
-          artworkId: t.artworkId,
-          dominantColor: t.dominantColor,
-        });
-      }
-    }
-
-    const newlyAddedTracks: Track[] = [];
+    const newlyAddedRaw: Track[] = [];
 
     for (const file of files) {
       progress.currentFile = file.name;
@@ -156,32 +251,20 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       try {
         const meta = await extractAudioMetadata(file);
         const trackId = crypto.randomUUID();
-        let artworkId: string | null = null;
-        let artworkUrl: string | undefined;
-        let dominantColor = meta.dominantColor;
-
-        const albumKey =
-          meta.album && meta.album !== 'Unknown Album'
-            ? `${meta.album.toLowerCase()}::${meta.artist.toLowerCase()}`
-            : null;
+        let embeddedArtworkId: string | null = null;
 
         if (meta.artworkBlob) {
-          artworkId = crypto.randomUUID();
+          embeddedArtworkId = crypto.randomUUID();
           await db.artworks.put({
-            id: artworkId,
+            id: embeddedArtworkId,
             blob: meta.artworkBlob,
             dominantColor: meta.dominantColor,
+            palette: meta.ambientPalette,
           });
-          artworkUrl = URL.createObjectURL(meta.artworkBlob);
-          artworkObjectUrls.set(artworkId, artworkUrl);
-          if (albumKey && !albumArtworkLookup.has(albumKey)) {
-            albumArtworkLookup.set(albumKey, { artworkId, dominantColor: meta.dominantColor });
+          artworkObjectUrls.set(embeddedArtworkId, URL.createObjectURL(meta.artworkBlob));
+          if (meta.ambientPalette) {
+            setCachedPalette(embeddedArtworkId, meta.ambientPalette);
           }
-        } else if (albumKey && albumArtworkLookup.has(albumKey)) {
-          const shared = albumArtworkLookup.get(albumKey)!;
-          artworkId = shared.artworkId;
-          dominantColor = shared.dominantColor;
-          artworkUrl = artworkObjectUrls.get(artworkId);
         }
 
         const trackRecord: Track = {
@@ -193,8 +276,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           mimeType: check.mimeType,
           fileSize: file.size,
           fileName: file.name,
-          artworkId,
-          dominantColor,
+          artworkId: embeddedArtworkId,
+          embeddedArtworkId,
+          manualArtworkId: null,
+          dominantColor: meta.dominantColor,
+          ambientPalette: meta.ambientPalette,
           isFavorite: false,
           addedAt: Date.now(),
           lastPlayedAt: null,
@@ -207,7 +293,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         });
 
         existingKeys.add(key);
-        newlyAddedTracks.push({ ...trackRecord, artworkUrl });
+        newlyAddedRaw.push(trackRecord);
       } catch (err) {
         const reason =
           err instanceof DOMException && err.name === 'QuotaExceededError'
@@ -220,70 +306,118 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       set({ importProgress: { ...progress } });
     }
 
-    set((state) => ({
-      tracks: [...newlyAddedTracks, ...state.tracks],
+    const [allTracks, artworks, albumArts] = await Promise.all([
+      db.tracks.toArray(),
+      db.artworks.toArray(),
+      db.albumArtworks.toArray(),
+    ]);
+    const artworkMap = new Map(artworks.map((a) => [a.id, a]));
+    const albumMap = new Map(albumArts.map((a) => [a.key, a]));
+    const resolved = resolveTracksWithPriority(
+      [...newlyAddedRaw, ...allTracks.filter((t) => !newlyAddedRaw.some((n) => n.id === t.id))],
+      artworkMap,
+      albumMap
+    );
+
+    set({
+      tracks: resolved,
       isImporting: false,
       importProgress: { ...progress, currentFile: '' },
-    }));
+    });
 
     return progress;
   },
 
   dismissImportProgress: () => set({ importProgress: null }),
 
-  setTrackArtwork: async (trackId, imageBlob) => {
+  openArtworkCropper: (track, file) => set({ pendingArtworkFile: { track, file } }),
+  closeArtworkCropper: () => set({ pendingArtworkFile: null }),
+
+  assignManualArtwork: async (trackId, croppedBlob, scope) => {
     const target = get().tracks.find((t) => t.id === trackId);
     if (!target) return;
 
     const newArtworkId = crypto.randomUUID();
-    const dominantColor = await extractDominantColorFromBlob(imageBlob);
+    const { dominantColor, palette } = await extractAmbientPaletteFromBlob(
+      croppedBlob,
+      newArtworkId
+    );
+
     await db.artworks.put({
       id: newArtworkId,
-      blob: imageBlob,
+      blob: croppedBlob,
       dominantColor,
+      palette,
     });
+    artworkObjectUrls.set(newArtworkId, URL.createObjectURL(croppedBlob));
+    setCachedPalette(newArtworkId, palette);
 
-    const newUrl = URL.createObjectURL(imageBlob);
-    artworkObjectUrls.set(newArtworkId, newUrl);
+    const albumKey = getAlbumKey(target.album, target.artist);
 
-    const sameAlbum = (t: Track) =>
-      t.id === trackId ||
-      (target.album &&
-        target.album !== 'Unknown Album' &&
-        t.album.toLowerCase() === target.album.toLowerCase() &&
-        t.artist.toLowerCase() === target.artist.toLowerCase());
+    if (scope === 'album' && albumKey) {
+      await db.albumArtworks.put({
+        key: albumKey,
+        artworkId: newArtworkId,
+        dominantColor,
+        palette,
+      });
+      // Ensure target track uses album artwork unless individually overridden later
+      await db.tracks.update(trackId, { manualArtworkId: null });
+    } else {
+      await db.tracks.update(trackId, { manualArtworkId: newArtworkId });
+    }
 
-    const affected = get().tracks.filter(sameAlbum);
-    await db.transaction('rw', db.tracks, async () => {
-      for (const t of affected) {
-        await db.tracks.update(t.id, { artworkId: newArtworkId, dominantColor });
-      }
-    });
+    const [rawTracks, artworks, albumArts] = await Promise.all([
+      db.tracks.toArray(),
+      db.artworks.toArray(),
+      db.albumArtworks.toArray(),
+    ]);
+    const artworkMap = new Map(artworks.map((a) => [a.id, a]));
+    const albumMap = new Map(albumArts.map((a) => [a.key, a]));
+    const resolved = resolveTracksWithPriority(rawTracks, artworkMap, albumMap);
 
-    set((state) => ({
-      tracks: state.tracks.map((t) =>
-        sameAlbum(t)
-          ? { ...t, artworkId: newArtworkId, artworkUrl: newUrl, dominantColor }
-          : t
-      ),
-    }));
+    // Preserve display order from current state
+    const orderMap = new Map(get().tracks.map((t, i) => [t.id, i]));
+    resolved.sort((a, b) => (orderMap.get(a.id) ?? 9999) - (orderMap.get(b.id) ?? 9999));
+
+    set({ tracks: resolved, pendingArtworkFile: null });
+    await cleanupOrphanArtworks();
+  },
+
+  restoreOriginalArtwork: async (trackId) => {
+    const target = get().tracks.find((t) => t.id === trackId);
+    if (!target) return;
+
+    const albumKey = getAlbumKey(target.album, target.artist);
+    if (target.manualArtworkId) {
+      await db.tracks.update(trackId, { manualArtworkId: null });
+    } else if (albumKey) {
+      await db.albumArtworks.delete(albumKey);
+    }
+
+    const [rawTracks, artworks, albumArts] = await Promise.all([
+      db.tracks.toArray(),
+      db.artworks.toArray(),
+      db.albumArtworks.toArray(),
+    ]);
+    const artworkMap = new Map(artworks.map((a) => [a.id, a]));
+    const albumMap = new Map(albumArts.map((a) => [a.key, a]));
+    const resolved = resolveTracksWithPriority(rawTracks, artworkMap, albumMap);
+
+    const orderMap = new Map(get().tracks.map((t, i) => [t.id, i]));
+    resolved.sort((a, b) => (orderMap.get(a.id) ?? 9999) - (orderMap.get(b.id) ?? 9999));
+
+    set({ tracks: resolved });
+    await cleanupOrphanArtworks();
   },
 
   deleteTrack: async (trackId) => {
-    const currentTracks = get().tracks;
-    const target = currentTracks.find((t) => t.id === trackId);
+    const target = get().tracks.find((t) => t.id === trackId);
     if (!target) return;
 
-    const artworkStillUsed =
-      target.artworkId !== null &&
-      currentTracks.some((t) => t.id !== trackId && t.artworkId === target.artworkId);
-
-    await db.transaction('rw', [db.tracks, db.audioBlobs, db.artworks, db.playlists], async () => {
+    await db.transaction('rw', [db.tracks, db.audioBlobs, db.playlists], async () => {
       await db.tracks.delete(trackId);
       await db.audioBlobs.delete(trackId);
-      if (target.artworkId && !artworkStillUsed) {
-        await db.artworks.delete(target.artworkId);
-      }
       const allPlaylists = await db.playlists.toArray();
       for (const pl of allPlaylists) {
         if (pl.trackIds.includes(trackId)) {
@@ -295,10 +429,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       }
     });
 
-    if (!artworkStillUsed) {
-      revokeArtworkUrl(target.artworkId);
-    }
-
     set((state) => ({
       tracks: state.tracks.filter((t) => t.id !== trackId),
       playlists: state.playlists.map((pl) => ({
@@ -306,6 +436,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         trackIds: pl.trackIds.filter((id) => id !== trackId),
       })),
     }));
+
+    await cleanupOrphanArtworks();
   },
 
   toggleFavorite: async (trackId) => {
@@ -401,6 +533,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
   resetLibraryState: () => {
     revokeAllArtworkUrls();
-    set({ tracks: [], playlists: [], importProgress: null });
+    set({ tracks: [], playlists: [], importProgress: null, pendingArtworkFile: null });
   },
 }));

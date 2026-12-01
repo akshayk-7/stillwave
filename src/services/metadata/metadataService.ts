@@ -1,5 +1,6 @@
 import { parseBlob, selectCover } from 'music-metadata';
-import { extractDominantColorFromBlob } from '../../utils/colorMath';
+import type { AmbientPalette } from '../../types/music';
+import { extractAmbientPaletteFromBlob } from '../../utils/colorMath';
 import { stripFileExtension } from '../../utils/fileValidation';
 
 export interface ExtractedMetadata {
@@ -9,6 +10,7 @@ export interface ExtractedMetadata {
   duration: number;
   artworkBlob: Blob | null;
   dominantColor: string | null;
+  ambientPalette: AmbientPalette | null;
 }
 
 async function probeAudioDuration(file: Blob): Promise<number> {
@@ -44,6 +46,7 @@ export async function extractAudioMetadata(file: File): Promise<ExtractedMetadat
   let duration = 0;
   let artworkBlob: Blob | null = null;
   let dominantColor: string | null = null;
+  let ambientPalette: AmbientPalette | null = null;
 
   try {
     const metadata = await parseBlob(file, { duration: true, skipCovers: false });
@@ -68,7 +71,9 @@ export async function extractAudioMetadata(file: File): Promise<ExtractedMetadat
     if (cover && cover.data && cover.data.length > 0) {
       const bytes = new Uint8Array(cover.data);
       artworkBlob = new Blob([bytes], { type: cover.format || 'image/jpeg' });
-      dominantColor = await extractDominantColorFromBlob(artworkBlob);
+      const extracted = await extractAmbientPaletteFromBlob(artworkBlob);
+      dominantColor = extracted.dominantColor;
+      ambientPalette = extracted.palette;
     }
   } catch {
     // Graceful fallback to filename and HTMLAudioElement duration probe
@@ -85,5 +90,6 @@ export async function extractAudioMetadata(file: File): Promise<ExtractedMetadat
     duration,
     artworkBlob,
     dominantColor,
+    ambientPalette,
   };
 }

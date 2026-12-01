@@ -55,6 +55,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         theme: needsCloudStudioMigration
           ? 'light'
           : (saved?.theme ?? DEFAULT_SETTINGS.theme),
+        ambientIntensity: saved?.ambientIntensity ?? DEFAULT_SETTINGS.ambientIntensity,
+        visualizerMode: saved?.visualizerMode ?? DEFAULT_SETTINGS.visualizerMode,
         cloudStudioMigrated: true,
         id: 'singleton',
       };
@@ -79,7 +81,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       cloudStudioMigrated: true,
       reducedMotion: partial.reducedMotion ?? get().reducedMotion,
       dynamicBackground: partial.dynamicBackground ?? get().dynamicBackground,
+      ambientIntensity: partial.ambientIntensity ?? get().ambientIntensity,
       visualizerEnabled: partial.visualizerEnabled ?? get().visualizerEnabled,
+      visualizerMode: partial.visualizerMode ?? get().visualizerMode,
       vinylPresentation: partial.vinylPresentation ?? get().vinylPresentation,
       songsViewMode: partial.songsViewMode ?? get().songsViewMode,
     };

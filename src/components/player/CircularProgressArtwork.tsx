@@ -1,60 +1,55 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
+import { usePlayerStore } from '../../store/playerStore';
 import { useSettingsStore } from '../../store/settingsStore';
 
 interface CircularProgressArtworkProps {
   artworkUrl?: string;
   title: string;
-  currentTime: number;
-  duration: number;
   isPlaying: boolean;
-  onSeek: (seconds: number) => void;
 }
 
-export function CircularProgressArtwork({
+const SIZE = 256;
+const STROKE_WIDTH = 3.5;
+const RADIUS = 120;
+const CX = SIZE / 2;
+const CY = SIZE / 2;
+const SWEEP_DEG = 280;
+const ARC_START_CLOCK = 220;
+
+function polarToCartesian(angleDeg: number) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: CX + RADIUS * Math.cos(rad),
+    y: CY + RADIUS * Math.sin(rad),
+  };
+}
+
+function describeArc(startDeg: number, endDeg: number) {
+  const start = polarToCartesian(endDeg);
+  const end = polarToCartesian(startDeg);
+  const largeArcFlag = endDeg - startDeg <= 180 ? '0' : '1';
+  return `M ${start.x} ${start.y} A ${RADIUS} ${RADIUS} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`;
+}
+
+const TRACK_PATH = describeArc(ARC_START_CLOCK, ARC_START_CLOCK + SWEEP_DEG);
+
+export const CircularProgressArtwork = memo(function CircularProgressArtwork({
   artworkUrl,
   title,
-  currentTime,
-  duration,
   isPlaying,
-  onSeek,
 }: CircularProgressArtworkProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const currentTime = usePlayerStore((s) => s.currentTime);
+  const duration = usePlayerStore((s) => s.duration);
+  const seek = usePlayerStore((s) => s.seek);
   const reducedMotion = useReducedMotionPref();
   const vinylPresentation = useSettingsStore((s) => s.vinylPresentation);
 
-  const size = 256;
-  const strokeWidth = 3.5;
-  const radius = 120;
-  const cx = size / 2;
-  const cy = size / 2;
-
-  // Clean 280-degree outer progress arc starting near bottom-left
-  const sweepDeg = 280;
-  const arcStartClock = 220;
   const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
-
-  const polarToCartesian = (angleDeg: number) => {
-    const rad = ((angleDeg - 90) * Math.PI) / 180;
-    return {
-      x: cx + radius * Math.cos(rad),
-      y: cy + radius * Math.sin(rad),
-    };
-  };
-
-  const describeArc = (startDeg: number, endDeg: number) => {
-    const start = polarToCartesian(endDeg);
-    const end = polarToCartesian(startDeg);
-    const largeArcFlag = endDeg - startDeg <= 180 ? '0' : '1';
-    return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`;
-  };
-
-  const arcEndClock = arcStartClock + sweepDeg;
-  const currentClock = arcStartClock + sweepDeg * progress;
-
-  const trackPath = describeArc(arcStartClock, arcEndClock);
-  const activePath = progress > 0.002 ? describeArc(arcStartClock, currentClock) : '';
+  const currentClock = ARC_START_CLOCK + SWEEP_DEG * progress;
+  const activePath = progress > 0.002 ? describeArc(ARC_START_CLOCK, currentClock) : '';
   const thumbPos = polarToCartesian(currentClock);
 
   const handlePointerSeek = (clientX: number, clientY: number) => {
@@ -65,24 +60,24 @@ export function CircularProgressArtwork({
     let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
     if (angleDeg < 0) angleDeg += 360;
 
-    let rel = angleDeg - arcStartClock;
+    let rel = angleDeg - ARC_START_CLOCK;
     if (rel < 0) rel += 360;
-    if (rel > sweepDeg) {
-      rel = rel - sweepDeg < (360 - sweepDeg) / 2 ? sweepDeg : 0;
+    if (rel > SWEEP_DEG) {
+      rel = rel - SWEEP_DEG < (360 - SWEEP_DEG) / 2 ? SWEEP_DEG : 0;
     }
 
-    const ratio = Math.min(1, Math.max(0, rel / sweepDeg));
-    onSeek(ratio * duration);
+    const ratio = Math.min(1, Math.max(0, rel / SWEEP_DEG));
+    seek(ratio * duration);
   };
 
   const shouldSpin = vinylPresentation && !reducedMotion;
 
   return (
     <div className="relative flex flex-col items-center">
-      <div className="relative w-[244px] h-[244px] md:w-[268px] md:h-[268px] flex items-center justify-center">
+      <div className="relative w-[240px] h-[240px] md:w-[264px] md:h-[264px] flex items-center justify-center">
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${size} ${size}`}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
           className="absolute inset-0 w-full h-full touch-none cursor-pointer z-10"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -100,10 +95,10 @@ export function CircularProgressArtwork({
           aria-valuenow={Math.round(currentTime)}
         >
           <path
-            d={trackPath}
+            d={TRACK_PATH}
             fill="none"
             stroke="var(--progress-track)"
-            strokeWidth={strokeWidth}
+            strokeWidth={STROKE_WIDTH}
             strokeLinecap="round"
           />
           {activePath && (
@@ -111,7 +106,7 @@ export function CircularProgressArtwork({
               d={activePath}
               fill="none"
               stroke="var(--accent-primary)"
-              strokeWidth={strokeWidth}
+              strokeWidth={STROKE_WIDTH}
               strokeLinecap="round"
             />
           )}
@@ -126,7 +121,7 @@ export function CircularProgressArtwork({
         </svg>
 
         <div
-          className={`relative w-[212px] h-[212px] md:w-[234px] md:h-[234px] rounded-full overflow-hidden bg-[var(--bg-elevated)] border-4 border-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex items-center justify-center pointer-events-none ${
+          className={`relative w-[208px] h-[208px] md:w-[230px] md:h-[230px] rounded-full overflow-hidden bg-[var(--bg-elevated)] border-4 border-[var(--bg-elevated)] shadow-[var(--shadow-lg)] flex items-center justify-center pointer-events-none ${
             shouldSpin
               ? `aa-vinyl-spin ${isPlaying ? '' : 'aa-vinyl-paused'}`
               : ''
@@ -185,7 +180,14 @@ export function CircularProgressArtwork({
                       strokeLinecap="round"
                       opacity="0.85"
                     />
-                    <circle cx="48" cy="48" r="5" fill="var(--bg-elevated)" stroke="var(--accent-warm)" strokeWidth="2.5" />
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r="5"
+                      fill="var(--bg-elevated)"
+                      stroke="var(--accent-warm)"
+                      strokeWidth="2.5"
+                    />
                   </svg>
                 </div>
               )}
@@ -214,4 +216,4 @@ export function CircularProgressArtwork({
       </div>
     </div>
   );
-}
+});

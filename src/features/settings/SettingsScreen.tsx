@@ -10,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { StorageUsageInfo } from '../../types/music';
+import type { AmbientIntensity, StorageUsageInfo, VisualizerMode } from '../../types/music';
 import { audioEngine } from '../../services/audio/audioEngine';
 import {
   clearAllLibraryData,
@@ -37,7 +37,9 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
   const theme = useSettingsStore((s) => s.theme);
   const reducedMotion = useSettingsStore((s) => s.reducedMotion);
   const dynamicBackground = useSettingsStore((s) => s.dynamicBackground);
+  const ambientIntensity = useSettingsStore((s) => s.ambientIntensity);
   const visualizerEnabled = useSettingsStore((s) => s.visualizerEnabled);
+  const visualizerMode = useSettingsStore((s) => s.visualizerMode);
   const vinylPresentation = useSettingsStore((s) => s.vinylPresentation);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
@@ -166,8 +168,8 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
             onClick={() => void updateSettings({ theme: 'light' })}
             aria-pressed={theme === 'light'}
             className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] border text-center transition-colors ${theme === 'light'
-                ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
           >
             <Sun size={17} />
@@ -179,8 +181,8 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
             onClick={() => void updateSettings({ theme: 'dark' })}
             aria-pressed={theme === 'dark'}
             className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] border text-center transition-colors ${theme === 'dark'
-                ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
           >
             <Moon size={17} />
@@ -192,8 +194,8 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
             onClick={() => void updateSettings({ theme: 'system' })}
             aria-pressed={theme === 'system'}
             className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[12px] border text-center transition-colors ${theme === 'system'
-                ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
           >
             <Monitor size={17} />
@@ -227,43 +229,90 @@ export function SettingsScreen({ onImportClick }: SettingsScreenProps) {
           />
         </label>
 
-        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-          <div>
-            <p className="text-[14px] text-[var(--text-primary)]">
-              Dynamic album background
-            </p>
-            <p className="text-[12px] text-[var(--text-secondary)]">
-              Subtle desaturated tint behind Now Playing artwork
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={dynamicBackground}
-            onChange={(e) =>
-              void updateSettings({ dynamicBackground: e.target.checked })
-            }
-            className="w-4 h-4 accent-[var(--accent-primary)]"
-          />
-        </label>
+        <div className="space-y-2 py-1">
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <p className="text-[14px] text-[var(--text-primary)]">
+                Ambient Artwork Mode
+              </p>
+              <p className="text-[12px] text-[var(--text-secondary)]">
+                Adapt the Now Playing background to the current album artwork.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={dynamicBackground}
+              onChange={(e) =>
+                void updateSettings({ dynamicBackground: e.target.checked })
+              }
+              className="w-4 h-4 accent-[var(--accent-primary)]"
+            />
+          </label>
+          {dynamicBackground && (
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              {(['subtle', 'balanced', 'strong'] as AmbientIntensity[]).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => void updateSettings({ ambientIntensity: lvl })}
+                  aria-pressed={ambientIntensity === lvl}
+                  className={`py-1.5 rounded-[8px] text-[12px] font-semibold capitalize border transition-colors ${
+                    ambientIntensity === lvl
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {lvl}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-        <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
-          <div>
-            <p className="text-[14px] text-[var(--text-primary)]">
-              Flowing audio-wave visualizer
-            </p>
-            <p className="text-[12px] text-[var(--text-secondary)]">
-              Real-time Web Audio flowing waves on Now Playing
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={visualizerEnabled}
-            onChange={(e) =>
-              void updateSettings({ visualizerEnabled: e.target.checked })
-            }
-            className="w-4 h-4 accent-[var(--accent-primary)]"
-          />
-        </label>
+        <div className="space-y-2 py-1">
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div>
+              <p className="text-[14px] text-[var(--text-primary)]">
+                Flowing audio-wave visualizer
+              </p>
+              <p className="text-[12px] text-[var(--text-secondary)]">
+                Real-time Web Audio multi-layer flowing ribbons on Now Playing
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={visualizerEnabled}
+              onChange={(e) =>
+                void updateSettings({ visualizerEnabled: e.target.checked })
+              }
+              className="w-4 h-4 accent-[var(--accent-primary)]"
+            />
+          </label>
+          {visualizerEnabled && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {(
+                [
+                  { id: 'smooth', label: 'Smooth' },
+                  { id: 'responsive', label: 'More Responsive' },
+                ] as Array<{ id: VisualizerMode; label: string }>
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => void updateSettings({ visualizerMode: m.id })}
+                  aria-pressed={visualizerMode === m.id}
+                  className={`py-1.5 rounded-[8px] text-[12px] font-semibold border transition-colors ${
+                    visualizerMode === m.id
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
           <div>

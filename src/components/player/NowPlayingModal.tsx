@@ -4,6 +4,7 @@ import {
   Clock,
   Disc3,
   Heart,
+  ImagePlus,
   ListMusic,
   ListPlus,
   MoreHorizontal,
@@ -11,22 +12,36 @@ import {
   Play,
   Repeat,
   Repeat1,
+  RotateCcw,
   Shuffle,
   SkipBack,
   SkipForward,
+  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import type { AmbientIntensity } from '../../types/music';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 import { useLibraryStore } from '../../store/libraryStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useSettingsStore } from '../../store/settingsStore';
-import { formatTintForTheme } from '../../utils/colorMath';
+import { buildAmbientBackgroundGradient } from '../../utils/colorMath';
 import { formatDuration } from '../../utils/formatTime';
 import { AudioVisualizer } from '../visualizer/AudioVisualizer';
 import { CircularProgressArtwork } from './CircularProgressArtwork';
+
+function NowPlayingTimestamps() {
+  const currentTime = usePlayerStore((s) => s.currentTime);
+  const duration = usePlayerStore((s) => s.duration);
+  return (
+    <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)] tabular-nums">
+      <span>{formatDuration(currentTime)}</span>
+      <span>{formatDuration(duration)}</span>
+    </div>
+  );
+}
 
 export function NowPlayingModal() {
   const isNowPlayingOpen = usePlayerStore((s) => s.isNowPlayingOpen);
@@ -35,8 +50,6 @@ export function NowPlayingModal() {
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
   const queue = usePlayerStore((s) => s.queue);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const currentTime = usePlayerStore((s) => s.currentTime);
-  const duration = usePlayerStore((s) => s.duration);
   const shuffle = usePlayerStore((s) => s.shuffle);
   const repeat = usePlayerStore((s) => s.repeat);
   const volume = usePlayerStore((s) => s.volume);
@@ -47,7 +60,6 @@ export function NowPlayingModal() {
   const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
   const nextTrack = usePlayerStore((s) => s.nextTrack);
   const previousTrack = usePlayerStore((s) => s.previousTrack);
-  const seek = usePlayerStore((s) => s.seek);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const setVolume = usePlayerStore((s) => s.setVolume);
@@ -59,16 +71,28 @@ export function NowPlayingModal() {
   const playlists = useLibraryStore((s) => s.playlists);
   const toggleFavorite = useLibraryStore((s) => s.toggleFavorite);
   const addTrackToPlaylist = useLibraryStore((s) => s.addTrackToPlaylist);
+  const openArtworkCropper = useLibraryStore((s) => s.openArtworkCropper);
+  const restoreOriginalArtwork = useLibraryStore((s) => s.restoreOriginalArtwork);
 
   const resolvedTheme = useSettingsStore((s) => s.resolvedTheme);
   const dynamicBackground = useSettingsStore((s) => s.dynamicBackground);
+  const ambientIntensity = useSettingsStore((s) => s.ambientIntensity);
   const vinylPresentation = useSettingsStore((s) => s.vinylPresentation);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const reducedMotion = useReducedMotionPref();
 
-  const [showUtilitySheet, setShowUtilitySheet] = useState(false);
+  const [utilitySheetTrackKey, setUtilitySheetTrackKey] = useState<string | null>(null);
 
   const track = tracks.find((t) => t.id === currentTrackId);
+  const currentSheetKey = isNowPlayingOpen && track ? track.id : null;
+  const showUtilitySheet =
+    utilitySheetTrackKey !== null && utilitySheetTrackKey === currentSheetKey;
+
+  const targetGradient =
+    dynamicBackground && track
+      ? buildAmbientBackgroundGradient(track.ambientPalette, resolvedTheme, ambientIntensity)
+      : 'none';
+
   if (!track) return null;
 
   const currentIdx = queue.indexOf(track.id);
@@ -76,9 +100,8 @@ export function NowPlayingModal() {
   const upNextTrack = upNextId ? tracks.find((t) => t.id === upNextId) : null;
   const upcomingCount = Math.max(0, queue.length - (currentIdx + 1));
 
-  const tintColor = dynamicBackground
-    ? formatTintForTheme(track.dominantColor, resolvedTheme)
-    : 'transparent';
+  const isManualArt =
+    track.artworkSource === 'manual-track' || track.artworkSource === 'manual-album';
 
   return (
     <AnimatePresence>
@@ -93,14 +116,21 @@ export function NowPlayingModal() {
           aria-modal="true"
           aria-label="Now Playing"
         >
-          {/* Restrained radial album-art tint behind artwork */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 transition-[background] duration-[400ms] ease-out"
-            style={{
-              background: `radial-gradient(circle at 50% 28%, ${tintColor} 0%, transparent 62%)`,
-            }}
-          />
+          {/* Crossfading Ambient Artwork Backdrop (550ms ease-out) */}
+          <AnimatePresence>
+            {dynamicBackground && (
+              <motion.div
+                key={`${track.id}-${resolvedTheme}-${ambientIntensity}-${track.artworkId ?? 'none'}`}
+                aria-hidden="true"
+                initial={reducedMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.55, ease: 'easeOut' }}
+                className="pointer-events-none fixed inset-0"
+                style={{ backgroundImage: targetGradient }}
+              />
+            )}
+          </AnimatePresence>
 
           <div className="relative z-10 w-full flex-1 flex flex-col justify-between py-3">
             {/* Top Bar */}
@@ -126,7 +156,11 @@ export function NowPlayingModal() {
 
               <button
                 type="button"
-                onClick={() => setShowUtilitySheet((v) => !v)}
+                onClick={() =>
+                  setUtilitySheetTrackKey((k) =>
+                    k === currentSheetKey ? null : currentSheetKey
+                  )
+                }
                 aria-label="Playback options"
                 className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
@@ -150,25 +184,18 @@ export function NowPlayingModal() {
               <CircularProgressArtwork
                 artworkUrl={track.artworkUrl}
                 title={track.title}
-                currentTime={currentTime}
-                duration={duration}
                 isPlaying={isPlaying}
-                onSeek={seek}
               />
             </div>
 
-            {/* 3-Color Flowing Audio Waveform Underneath Circular Artwork */}
-            <div className="w-full max-w-3xl mx-auto px-2 mt-2">
-              <AudioVisualizer isPlaying={isPlaying} height={74} />
+            {/* 17-Line Ribbon-Mesh Audio Visualizer Underneath Circular Artwork */}
+            <div className="w-full max-w-3xl mx-auto px-1 mt-1">
+              <AudioVisualizer isPlaying={isPlaying} height={96} />
             </div>
 
             {/* Bottom Controls Container */}
-            <div className="w-full max-w-lg mx-auto px-5 space-y-3.5 mt-1">
-              {/* Elapsed & Total Timestamps */}
-              <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)] tabular-nums">
-                <span>{formatDuration(currentTime)}</span>
-                <span>{formatDuration(duration)}</span>
-              </div>
+            <div className="w-full max-w-lg mx-auto px-5 space-y-3 mt-1">
+              <NowPlayingTimestamps />
 
               {/* Track Info & Warm Favourite Button */}
               <div className="flex items-center justify-between gap-3">
@@ -205,7 +232,7 @@ export function NowPlayingModal() {
               </div>
 
               {/* Primary Transport Controls */}
-              <div className="flex items-center justify-between px-1 pt-1">
+              <div className="flex items-center justify-between px-1 pt-0.5">
                 <button
                   type="button"
                   onClick={toggleShuffle}
@@ -265,9 +292,9 @@ export function NowPlayingModal() {
                 </button>
               </div>
 
-              {/* Volume + Speed + Sleep Timer Pills */}
+              {/* Volume + Speed + Sleep Timer */}
               <div className="flex items-center gap-2.5">
-                <div className="flex items-center gap-2 flex-1 min-w-0 px-3 py-2 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
+                <div className="flex items-center gap-2 flex-1 min-w-0 px-3 py-2 rounded-[14px] bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]">
                   <button
                     type="button"
                     onClick={() => setVolume(volume > 0 ? 0 : 1)}
@@ -290,12 +317,16 @@ export function NowPlayingModal() {
 
                 <button
                   type="button"
-                  onClick={() => setShowUtilitySheet((v) => !v)}
-                  aria-label="Playback speed and sleep timer"
+                  onClick={() =>
+                    setUtilitySheetTrackKey((k) =>
+                      k === currentSheetKey ? null : currentSheetKey
+                    )
+                  }
+                  aria-label="Playback options, artwork, and sleep timer"
                   className={`px-3 py-2.5 rounded-[14px] border text-[12px] font-semibold flex items-center gap-1.5 shrink-0 shadow-[var(--shadow-sm)] ${
                     sleepTimerRemainingSec
                       ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)]/40 text-[var(--accent-primary)]'
-                      : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-primary)]'
+                      : 'bg-[var(--bg-card)]/90 border-[var(--border-subtle)] text-[var(--text-primary)]'
                   }`}
                 >
                   <Clock size={14} className="text-[var(--text-secondary)]" />
@@ -311,7 +342,7 @@ export function NowPlayingModal() {
               <button
                 type="button"
                 onClick={() => setQueueOpen(true)}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-[14px] bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] text-left hover:border-[var(--accent-primary)]/40 transition-colors"
+                className="w-full flex items-center justify-between px-4 py-3 rounded-[14px] bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] text-left hover:border-[var(--accent-primary)]/40 transition-colors"
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-[var(--text-primary)]">
@@ -331,24 +362,86 @@ export function NowPlayingModal() {
             </div>
           </div>
 
-          {/* Utility Sheet */}
+          {/* More Options Utility Sheet */}
           {showUtilitySheet && (
             <div
               className="fixed inset-0 z-[var(--z-drawer)] flex items-end justify-center"
               style={{ backgroundColor: 'var(--scrim)' }}
-              onClick={() => setShowUtilitySheet(false)}
+              onClick={() => setUtilitySheetTrackKey(null)}
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-lg rounded-t-[22px] bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-5 pb-[calc(20px+var(--safe-bottom))] space-y-5 shadow-[var(--shadow-lg)]"
+                className="w-full max-w-lg max-h-[82dvh] overflow-y-auto rounded-t-[22px] bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] p-5 pb-[calc(20px+var(--safe-bottom))] space-y-4 shadow-[var(--shadow-lg)]"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Disc3 size={16} className="text-[var(--accent-primary)]" />
-                    <span className="text-[13px] font-medium text-[var(--text-primary)]">
-                      Vinyl disc spin & grooves
+                {/* Artwork Actions */}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUtilitySheetTrackKey(null);
+                      openArtworkCropper(track);
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-[10px] bg-[var(--accent-primary)] text-[var(--accent-on-primary)] text-[13px] font-semibold"
+                  >
+                    <ImagePlus size={15} />
+                    <span>Adjust Artwork</span>
+                  </button>
+                  {isManualArt && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void restoreOriginalArtwork(track.id);
+                        setUtilitySheetTrackKey(null);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[12.5px] font-semibold text-[var(--text-primary)]"
+                    >
+                      <RotateCcw size={14} />
+                      <span>Restore Original</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Ambient Artwork Mode Quick Toggle + Intensity */}
+                <div className="space-y-2.5 pt-1 border-t border-[var(--border-subtle)]">
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)]">
+                      <Sparkles size={15} className="text-[var(--accent-primary)]" />
+                      <span>Ambient Artwork Mode</span>
                     </span>
-                  </div>
+                    <input
+                      type="checkbox"
+                      checked={dynamicBackground}
+                      onChange={(e) =>
+                        void updateSettings({ dynamicBackground: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-[var(--accent-primary)]"
+                    />
+                  </label>
+                  {dynamicBackground && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['subtle', 'balanced', 'strong'] as AmbientIntensity[]).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => void updateSettings({ ambientIntensity: lvl })}
+                          className={`py-1.5 rounded-[8px] text-[12px] font-semibold capitalize border ${
+                            ambientIntensity === lvl
+                              ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                              : 'bg-[var(--bg-secondary)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)]">
+                    <Disc3 size={15} className="text-[var(--accent-secondary)]" />
+                    <span>Vinyl disc spin & grooves</span>
+                  </span>
                   <input
                     type="checkbox"
                     checked={vinylPresentation}
@@ -357,7 +450,7 @@ export function NowPlayingModal() {
                     }
                     className="w-4 h-4 accent-[var(--accent-primary)]"
                   />
-                </div>
+                </label>
 
                 <div>
                   <p className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-2 font-semibold">

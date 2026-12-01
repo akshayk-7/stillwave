@@ -15,6 +15,7 @@ class AudioEngine {
   private webAudioFailed = false;
   private callbacks: AudioEngineCallbacks | null = null;
   private pendingSeekTime: number | null = null;
+  private smoothingConstant = 0.87;
 
   constructor() {
     this.audio = new Audio();
@@ -93,8 +94,8 @@ class AudioEngine {
         // Connect once to prevent InvalidStateError on repeated calls
         this.sourceNode = this.audioContext.createMediaElementSource(this.audio);
         this.analyser = this.audioContext.createAnalyser();
-        this.analyser.fftSize = 256;
-        this.analyser.smoothingTimeConstant = 0.84;
+        this.analyser.fftSize = 1024;
+        this.analyser.smoothingTimeConstant = this.smoothingConstant;
         this.sourceNode.connect(this.analyser);
         this.analyser.connect(this.audioContext.destination);
       }
@@ -164,6 +165,14 @@ class AudioEngine {
 
   setPlaybackRate(rate: number): void {
     this.audio.playbackRate = Math.min(2, Math.max(0.5, rate));
+  }
+
+  setAnalyserSmoothing(value: number): void {
+    const clamped = Math.min(0.95, Math.max(0.5, value));
+    this.smoothingConstant = clamped;
+    if (this.analyser) {
+      this.analyser.smoothingTimeConstant = clamped;
+    }
   }
 
   getFrequencyBinCount(): number {

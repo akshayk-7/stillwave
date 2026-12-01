@@ -5,6 +5,8 @@ export type SortOrder = 'asc' | 'desc';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 export type SongsViewMode = 'list' | 'curved';
+export type AmbientIntensity = 'subtle' | 'balanced' | 'strong';
+export type VisualizerMode = 'smooth' | 'responsive';
 
 export type ScreenRoute =
   | { tab: 'home' }
@@ -13,6 +15,12 @@ export type ScreenRoute =
   | { tab: 'albums'; albumKey?: string }
   | { tab: 'artists'; artistName?: string }
   | { tab: 'settings' };
+
+export interface AmbientPalette {
+  primaryRgb: string;
+  secondaryRgb: string;
+  accentRgb: string;
+}
 
 export interface Track {
   id: string;
@@ -24,8 +32,12 @@ export interface Track {
   fileSize: number;
   fileName: string;
   artworkId: string | null;
+  manualArtworkId?: string | null;
+  embeddedArtworkId?: string | null;
+  artworkSource?: 'manual-track' | 'manual-album' | 'embedded-track' | 'embedded-album' | 'placeholder';
   artworkUrl?: string;
   dominantColor: string | null;
+  ambientPalette?: AmbientPalette | null;
   isFavorite: boolean;
   addedAt: number;
   lastPlayedAt: number | null;
@@ -41,6 +53,14 @@ export interface ArtworkRecord {
   id: string;
   blob: Blob;
   dominantColor: string | null;
+  palette?: AmbientPalette | null;
+}
+
+export interface AlbumArtworkRecord {
+  key: string;
+  artworkId: string;
+  dominantColor: string | null;
+  palette?: AmbientPalette | null;
 }
 
 export interface Playlist {
@@ -70,7 +90,9 @@ export interface AppSettings {
   cloudStudioMigrated?: boolean;
   reducedMotion: boolean;
   dynamicBackground: boolean;
+  ambientIntensity: AmbientIntensity;
   visualizerEnabled: boolean;
+  visualizerMode: VisualizerMode;
   vinylPresentation: boolean;
   songsViewMode: SongsViewMode;
 }

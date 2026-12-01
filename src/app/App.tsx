@@ -6,6 +6,7 @@ import { usePlayerStore } from '../store/playerStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useReducedMotionPref } from '../hooks/useReducedMotionPref';
 import { ACCEPTED_AUDIO_EXTENSIONS } from '../utils/fileValidation';
+import { ArtworkCropModal } from '../components/common/ArtworkCropModal';
 import { ImportProgressBanner } from '../components/common/ImportProgressBanner';
 import { PwaUpdatePrompt } from '../components/common/PwaUpdatePrompt';
 import { TrackActionMenu } from '../components/common/TrackActionMenu';
@@ -233,6 +234,7 @@ export function App() {
         track={selectedTrackMenu}
         onClose={() => setSelectedTrackMenu(null)}
       />
+      <ArtworkCropModal />
     </div>
   );
 }

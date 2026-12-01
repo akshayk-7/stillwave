@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { audioEngine } from '../../services/audio/audioEngine';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -9,187 +9,234 @@ interface AudioVisualizerProps {
   className?: string;
 }
 
-interface WaveRibbonConfig {
-  amplitudeScale: number;
+interface RibbonBundle {
+  lines: number;
   frequency: number;
   speed: number;
   phaseOffset: number;
-  lineWidth: number;
-  alpha: number;
-  colorKey: 'blue' | 'teal' | 'warm';
+  ampScale: number;
   band: 'bass' | 'mid' | 'high';
+  maxLineWidth: number;
+  minLineWidth: number;
+  maxAlpha: number;
+  minAlpha: number;
+  colors: [string, string, string];
+  stops: [number, number, number];
 }
 
-const RIBBONS: WaveRibbonConfig[] = [
+// Reference Image 2 palette:
+// Primary Teal #35C6C0 | Bright Blue #398CF7 | Soft Sky #85C9F2 | Pale Ice #BCE7F1 | Warm Orange #F2A34A
+const BUNDLES: RibbonBundle[] = [
+  // Bundle 1 (6 lines): Teal -> Bright Blue -> Soft Sky Blue
   {
-    amplitudeScale: 1.0,
-    frequency: 1.75,
-    speed: 0.017,
-    phaseOffset: 0,
-    lineWidth: 2.0,
-    alpha: 0.85,
-    colorKey: 'blue',
+    lines: 6,
+    frequency: 1.55,
+    speed: 0.015,
+    phaseOffset: 0.2,
+    ampScale: 1.0,
     band: 'bass',
+    maxLineWidth: 1.5,
+    minLineWidth: 0.75,
+    maxAlpha: 0.88,
+    minAlpha: 0.28,
+    colors: ['53, 198, 192', '57, 140, 247', '133, 201, 242'],
+    stops: [0.12, 0.52, 0.9],
   },
+  // Bundle 2 (6 lines): Soft Sky Blue -> Warm Orange -> Pale Ice Blue
   {
-    amplitudeScale: 0.88,
-    frequency: 2.25,
-    speed: -0.013,
-    phaseOffset: 1.15,
-    lineWidth: 1.7,
-    alpha: 0.78,
-    colorKey: 'teal',
-    band: 'mid',
-  },
-  {
-    amplitudeScale: 0.74,
-    frequency: 2.75,
-    speed: 0.02,
+    lines: 6,
+    frequency: 1.85,
+    speed: -0.012,
     phaseOffset: 2.35,
-    lineWidth: 1.5,
-    alpha: 0.72,
-    colorKey: 'warm',
+    ampScale: 0.86,
     band: 'mid',
+    maxLineWidth: 1.4,
+    minLineWidth: 0.7,
+    maxAlpha: 0.82,
+    minAlpha: 0.24,
+    colors: ['133, 201, 242', '242, 163, 74', '188, 231, 241'],
+    stops: [0.18, 0.64, 0.94],
   },
+  // Bundle 3 (5 lines): Pale Ice Blue -> Teal -> Bright Blue (delicate ghost contour)
   {
-    amplitudeScale: 0.62,
-    frequency: 3.3,
-    speed: -0.016,
-    phaseOffset: 3.45,
-    lineWidth: 1.15,
-    alpha: 0.5,
-    colorKey: 'blue',
+    lines: 5,
+    frequency: 2.45,
+    speed: 0.018,
+    phaseOffset: 4.2,
+    ampScale: 0.64,
     band: 'high',
-  },
-  {
-    amplitudeScale: 0.52,
-    frequency: 1.45,
-    speed: 0.011,
-    phaseOffset: 4.65,
-    lineWidth: 1.1,
-    alpha: 0.45,
-    colorKey: 'teal',
-    band: 'bass',
-  },
-  {
-    amplitudeScale: 0.44,
-    frequency: 3.9,
-    speed: -0.021,
-    phaseOffset: 5.5,
-    lineWidth: 1.0,
-    alpha: 0.4,
-    colorKey: 'warm',
-    band: 'high',
+    maxLineWidth: 1.05,
+    minLineWidth: 0.6,
+    maxAlpha: 0.42,
+    minAlpha: 0.14,
+    colors: ['188, 231, 241', '53, 198, 192', '57, 140, 247'],
+    stops: [0.1, 0.5, 0.88],
   },
 ];
 
-export function AudioVisualizer({
+const SAMPLE_STEPS = 44;
+
+function avgRange(arr: Uint8Array<ArrayBuffer>, start: number, end: number): number {
+  let sum = 0;
+  const safeEnd = Math.min(arr.length, end);
+  const safeStart = Math.max(0, start);
+  const count = Math.max(1, safeEnd - safeStart);
+  for (let i = safeStart; i < safeEnd; i++) {
+    sum += arr[i];
+  }
+  return sum / (count * 255);
+}
+
+export const AudioVisualizer = memo(function AudioVisualizer({
   isPlaying,
-  height = 76,
+  height = 104,
   className = '',
 }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reducedMotion = useReducedMotionPref();
   const visualizerEnabled = useSettingsStore((s) => s.visualizerEnabled);
+  const visualizerMode = useSettingsStore((s) => s.visualizerMode);
   const resolvedTheme = useSettingsStore((s) => s.resolvedTheme);
 
   const phaseRef = useRef(0);
-  const energyRef = useRef({ bass: 0.05, mid: 0.04, high: 0.03 });
+  const energyRef = useRef({ bass: 0.06, mid: 0.05, high: 0.04 });
+
+  // Sync analyser smoothing when mode changes without rebuilding the canvas loop
+  useEffect(() => {
+    audioEngine.setAnalyserSmoothing(visualizerMode === 'responsive' ? 0.72 : 0.88);
+  }, [visualizerMode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     let cssWidth = canvas.clientWidth || 360;
     const cssHeight = height;
+    const alphaScale = resolvedTheme === 'dark' ? 1.0 : 0.92;
 
-    const resizeCanvas = () => {
+    // Pre-allocated typed buffers (zero per-frame allocations)
+    const xCoords = new Float32Array(SAMPLE_STEPS + 1);
+    const xNorms = new Float32Array(SAMPLE_STEPS + 1);
+    const envelopes = new Float32Array(SAMPLE_STEPS + 1);
+    const yPoints = new Float32Array(SAMPLE_STEPS + 1);
+
+    // Pre-cached horizontal gradients per bundle line [bundleIdx][lineIdx]
+    let cachedGradients: CanvasGradient[][] = [];
+    let cachedLineWidths: number[][] = [];
+
+    const rebuildLayoutAndGradients = () => {
       if (!canvas) return;
       cssWidth = canvas.clientWidth || 360;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(cssWidth * dpr));
       canvas.height = Math.floor(cssHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      for (let i = 0; i <= SAMPLE_STEPS; i++) {
+        const xn = i / SAMPLE_STEPS;
+        xNorms[i] = xn;
+        xCoords[i] = xn * cssWidth;
+        // Smooth raised-cosine edge taper so wave edges never clip
+        const env = Math.sin(xn * Math.PI);
+        envelopes[i] = env * Math.sqrt(env);
+      }
+
+      cachedGradients = BUNDLES.map((bundle) => {
+        const grads: CanvasGradient[] = [];
+        for (let l = 0; l < bundle.lines; l++) {
+          const ratio = bundle.lines > 1 ? l / (bundle.lines - 1) : 0;
+          const alpha =
+            (bundle.maxAlpha - ratio * (bundle.maxAlpha - bundle.minAlpha)) * alphaScale;
+          const edgeAlpha = (alpha * 0.12).toFixed(3);
+          const bodyAlpha = alpha.toFixed(3);
+          const grad = ctx.createLinearGradient(0, 0, cssWidth, 0);
+          grad.addColorStop(0, `rgba(${bundle.colors[0]}, ${edgeAlpha})`);
+          grad.addColorStop(bundle.stops[0], `rgba(${bundle.colors[0]}, ${bodyAlpha})`);
+          grad.addColorStop(bundle.stops[1], `rgba(${bundle.colors[1]}, ${bodyAlpha})`);
+          grad.addColorStop(bundle.stops[2], `rgba(${bundle.colors[2]}, ${bodyAlpha})`);
+          grad.addColorStop(1, `rgba(${bundle.colors[2]}, ${edgeAlpha})`);
+          grads.push(grad);
+        }
+        return grads;
+      });
+
+      cachedLineWidths = BUNDLES.map((bundle) => {
+        const widths: number[] = [];
+        for (let l = 0; l < bundle.lines; l++) {
+          const ratio = bundle.lines > 1 ? l / (bundle.lines - 1) : 0;
+          widths.push(
+            bundle.maxLineWidth - ratio * (bundle.maxLineWidth - bundle.minLineWidth)
+          );
+        }
+        return widths;
+      });
     };
 
-    resizeCanvas();
-    const ro = new ResizeObserver(resizeCanvas);
+    rebuildLayoutAndGradients();
+    const ro = new ResizeObserver(rebuildLayoutAndGradients);
     ro.observe(canvas);
 
-    // Three complementary colours: Primary Blue, Secondary Teal, Warm Orange
-    const palette =
-      resolvedTheme === 'dark'
-        ? {
-            blue: '120, 169, 255', // #78A9FF
-            teal: '87, 189, 181',  // #57BDB5
-            warm: '233, 161, 111', // #E9A16F
-          }
-        : {
-            blue: '52, 120, 246',  // #3478F6
-            teal: '37, 166, 161',  // #25A6A1
-            warm: '241, 154, 98',  // #F19A62
-          };
-
-    const binCount = Math.max(audioEngine.getFrequencyBinCount(), 64);
+    const binCount = Math.max(audioEngine.getFrequencyBinCount(), 512);
     const freqData = new Uint8Array(new ArrayBuffer(binCount));
     const timeData = new Uint8Array(new ArrayBuffer(binCount));
 
-    const drawWaves = (t: number, tdAvailable: boolean) => {
+    const drawRibbonMesh = (t: number, tdAvailable: boolean) => {
       const w = cssWidth;
       const h = cssHeight;
-      const midY = h / 2;
+      const midY = h * 0.5;
       ctx.clearRect(0, 0, w, h);
 
       const { bass, mid, high } = energyRef.current;
 
-      for (const ribbon of RIBBONS) {
+      for (let b = 0; b < BUNDLES.length; b++) {
+        const bundle = BUNDLES[b];
         const bandEnergy =
-          ribbon.band === 'bass' ? bass : ribbon.band === 'mid' ? mid : high;
-        const maxAmp = (h * 0.42) * ribbon.amplitudeScale * (0.16 + bandEnergy * 1.15);
-        const rgb = palette[ribbon.colorKey];
+          bundle.band === 'bass' ? bass : bundle.band === 'mid' ? mid : high;
+        const maxAmp = h * 0.42 * bundle.ampScale * (0.22 + bandEnergy * 1.18);
+        const grads = cachedGradients[b];
+        const widths = cachedLineWidths[b];
+        const baseFreqRad = Math.PI * 2 * bundle.frequency;
+        const tPhase = t * bundle.speed * 60 + bundle.phaseOffset;
 
-        ctx.beginPath();
-        const steps = 56;
-        for (let i = 0; i <= steps; i++) {
-          const xNorm = i / steps;
-          const x = xNorm * w;
-          const edgeEnvelope = Math.sin(xNorm * Math.PI);
-          const timeSample = tdAvailable
-            ? (timeData[Math.floor(xNorm * (timeData.length - 1))] - 128) / 128
-            : 0;
+        for (let l = 0; l < bundle.lines; l++) {
+          const threadRatio = bundle.lines > 1 ? l / (bundle.lines - 1) : 0;
+          const threadPhase = l * 0.13;
+          const threadScale = 1 - threadRatio * 0.24;
+          const threadVerticalShift = (threadRatio - 0.5) * 4.5;
 
-          const waveA = Math.sin(
-            xNorm * Math.PI * 2 * ribbon.frequency + t * ribbon.speed * 60 + ribbon.phaseOffset
-          );
-          const waveB = Math.cos(
-            xNorm * Math.PI * 2 * (ribbon.frequency * 0.6) - t * ribbon.speed * 36
-          );
-          const y =
-            midY +
-            edgeEnvelope *
-              (waveA * maxAmp * 0.72 + waveB * maxAmp * 0.28 + timeSample * maxAmp * 0.32);
+          for (let i = 0; i <= SAMPLE_STEPS; i++) {
+            const xn = xNorms[i];
+            const env = envelopes[i];
+            const td = tdAvailable
+              ? (timeData[Math.floor(xn * (timeData.length - 1))] - 128) / 128
+              : 0;
 
-          if (i === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
+            const w1 = Math.sin(xn * baseFreqRad + tPhase + threadPhase);
+            const w2 = Math.cos(xn * baseFreqRad * 0.58 - tPhase * 0.6 + threadPhase * 0.7);
+            const yDisp =
+              (w1 * 0.72 + w2 * 0.28) * maxAmp * threadScale +
+              td * maxAmp * 0.24 +
+              threadVerticalShift;
+            yPoints[i] = midY + env * yDisp;
           }
+
+          ctx.beginPath();
+          ctx.moveTo(xCoords[0], yPoints[0]);
+          for (let i = 1; i < SAMPLE_STEPS; i++) {
+            const xc = (xCoords[i] + xCoords[i + 1]) * 0.5;
+            const yc = (yPoints[i] + yPoints[i + 1]) * 0.5;
+            ctx.quadraticCurveTo(xCoords[i], yPoints[i], xc, yc);
+          }
+          ctx.lineTo(xCoords[SAMPLE_STEPS], yPoints[SAMPLE_STEPS]);
+
+          ctx.strokeStyle = grads[l];
+          ctx.lineWidth = widths[l];
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
         }
-
-        // Subtle horizontal fade at far edges
-        const grad = ctx.createLinearGradient(0, 0, w, 0);
-        grad.addColorStop(0, `rgba(${rgb}, 0.08)`);
-        grad.addColorStop(0.18, `rgba(${rgb}, ${ribbon.alpha})`);
-        grad.addColorStop(0.82, `rgba(${rgb}, ${ribbon.alpha})`);
-        grad.addColorStop(1, `rgba(${rgb}, 0.08)`);
-
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = ribbon.lineWidth;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.stroke();
       }
     };
 
@@ -199,30 +246,17 @@ export function AudioVisualizer({
     }
 
     if (reducedMotion) {
-      energyRef.current = { bass: 0.08, mid: 0.06, high: 0.04 };
-      drawWaves(phaseRef.current, false);
+      energyRef.current = { bass: 0.14, mid: 0.11, high: 0.08 };
+      drawRibbonMesh(phaseRef.current, false);
       return () => ro.disconnect();
     }
 
     let rafId = 0;
     let active = true;
 
-    const avgRange = (arr: Uint8Array<ArrayBuffer>, start: number, end: number) => {
-      let sum = 0;
-      const safeEnd = Math.min(arr.length, end);
-      const safeStart = Math.max(0, start);
-      const count = Math.max(1, safeEnd - safeStart);
-      for (let i = safeStart; i < safeEnd; i++) {
-        sum += arr[i];
-      }
-      return sum / (count * 255);
-    };
-
     const tick = () => {
-      if (!active) return;
-
-      if (document.hidden) {
-        rafId = window.requestAnimationFrame(tick);
+      if (!active || document.hidden) {
+        rafId = 0;
         return;
       }
 
@@ -231,14 +265,17 @@ export function AudioVisualizer({
         const hasFreq = audioEngine.getFrequencyData(freqData);
         tdAvailable = audioEngine.getTimeDomainData(timeData);
 
-        const targetBass = hasFreq ? avgRange(freqData, 0, 8) : 0.14;
-        const targetMid = hasFreq ? avgRange(freqData, 8, 28) : 0.1;
-        const targetHigh = hasFreq ? avgRange(freqData, 28, 56) : 0.07;
+        // 512 bins (fftSize 1024): clean bass, mid, and high frequency separation
+        const targetBass = hasFreq ? avgRange(freqData, 1, 18) : 0.18;
+        const targetMid = hasFreq ? avgRange(freqData, 18, 86) : 0.14;
+        const targetHigh = hasFreq ? avgRange(freqData, 86, 210) : 0.1;
 
-        energyRef.current.bass = energyRef.current.bass * 0.8 + targetBass * 0.2;
-        energyRef.current.mid = energyRef.current.mid * 0.82 + targetMid * 0.18;
-        energyRef.current.high = energyRef.current.high * 0.84 + targetHigh * 0.16;
-        phaseRef.current += 0.032 + energyRef.current.bass * 0.028;
+        const lerpFactor = visualizerMode === 'responsive' ? 0.28 : 0.16;
+        const keep = 1 - lerpFactor;
+        energyRef.current.bass = energyRef.current.bass * keep + targetBass * lerpFactor;
+        energyRef.current.mid = energyRef.current.mid * keep + targetMid * lerpFactor;
+        energyRef.current.high = energyRef.current.high * keep + targetHigh * lerpFactor;
+        phaseRef.current += 0.03 + energyRef.current.bass * 0.025;
       } else {
         energyRef.current.bass *= 0.9;
         energyRef.current.mid *= 0.9;
@@ -246,30 +283,46 @@ export function AudioVisualizer({
         phaseRef.current += 0.008;
       }
 
-      drawWaves(phaseRef.current, isPlaying && tdAvailable);
+      drawRibbonMesh(phaseRef.current, isPlaying && tdAvailable);
 
       const settled =
         !isPlaying &&
-        energyRef.current.bass < 0.015 &&
-        energyRef.current.mid < 0.015 &&
-        energyRef.current.high < 0.015;
+        energyRef.current.bass < 0.02 &&
+        energyRef.current.mid < 0.02 &&
+        energyRef.current.high < 0.02;
 
       if (!settled) {
         rafId = window.requestAnimationFrame(tick);
       } else {
-        energyRef.current = { bass: 0.02, mid: 0.02, high: 0.01 };
-        drawWaves(phaseRef.current, false);
+        rafId = 0;
+        energyRef.current = { bass: 0.04, mid: 0.03, high: 0.02 };
+        drawRibbonMesh(phaseRef.current, false);
       }
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    const handleVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (active && !rafId && isPlaying) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    if (!document.hidden) {
+      rafId = window.requestAnimationFrame(tick);
+    }
 
     return () => {
       active = false;
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       ro.disconnect();
     };
-  }, [isPlaying, visualizerEnabled, reducedMotion, resolvedTheme, height]);
+  }, [isPlaying, visualizerEnabled, visualizerMode, reducedMotion, resolvedTheme, height]);
 
   if (!visualizerEnabled) return null;
 
@@ -283,4 +336,4 @@ export function AudioVisualizer({
       />
     </div>
   );
-}
+});
